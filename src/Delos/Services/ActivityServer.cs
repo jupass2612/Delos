@@ -1,0 +1,136 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Delos.Models;
+
+namespace Delos.Services;
+
+// API local para que cualquier app mande live activities
+// solo escucha en localhost
+public sealed class ActivityServer : IDisposable
+{
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    readonly HttpListener _listener = new();
+    readonly ActivityStore _store;
+    readonly CancellationTokenSource _cts = new();
+
+    public ActivityServer(ActivityStore store, int port)
+    {
+        _store = store;
+        _listener.Prefixes.Add($"http://localhost:{port}/");
+    }
+
+    public void Start()
+    {
+        _listener.Start();
+        _ = Task.Run(LoopAsync);
+    }
+
+    async Task LoopAsync()
+    {
+        while (!_cts.IsCancellationRequested)
+        {
+            HttpListenerContext ctx;
+            try { ctx = await _listener.GetContextAsync(); }
+            catch { break; }
+            _ = Task.Run(() => HandleAsync(ctx));
+        }
+    }
+
+    async Task HandleAsync(HttpListenerContext ctx)
+    {
+        var req = ctx.Request;
+        var res = ctx.Response;
+        try
+        {
+            // bloquea peticiones que vengan de un navegador
+            if (!string.IsNullOrEmpty(req.Headers["Origin"]))
+            {
+                await WriteAsync(res, 403, new { error = "no se aceptan peticiones de navegador" });
+                return;
+            }
+
+            var parts = req.Url!.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var root = parts.Length > 0 ? parts[0].ToLowerInvariant() : "";
+
+            switch (req.HttpMethod, root, parts.Length)
+            {
+                case ("GET", "health", 1):
+                    await WriteAsync(res, 200, new { ok = true, app = "Delos", version = "0.1.0" });
+                    break;
+
+                case ("GET", "activities", 1):
+                    await WriteAsync(res, 200, await _store.SnapshotAsync());
+                    break;
+
+                case ("POST", "activities", 1):
+                    await PostAsync(req, res);
+                    break;
+
+                case ("DELETE", "activities", 1):
+                    await _store.ClearAsync();
+                    res.StatusCode = 204;
+                    break;
+
+                case ("DELETE", "activities", 2):
+                    var removed = await _store.RemoveAsync(Uri.UnescapeDataString(parts[1]));
+                    if (removed) res.StatusCode = 204;
+                    else await WriteAsync(res, 404, new { error = "no existe esa actividad" });
+                    break;
+
+                default:
+                    await WriteAsync(res, 404, new { error = "ruta no encontrada" });
+                    break;
+            }
+        }
+        catch (JsonException)
+        {
+            await WriteAsync(res, 400, new { error = "json invalido" });
+        }
+        catch (Exception ex)
+        {
+            await WriteAsync(res, 500, new { error = ex.Message });
+        }
+        finally
+        {
+            res.Close();
+        }
+    }
+
+    async Task PostAsync(HttpListenerRequest req, HttpListenerResponse res)
+    {
+        // exigir json evita que un sitio web lo mande como form
+        if (req.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            await WriteAsync(res, 415, new { error = "Content-Type debe ser application/json" });
+            return;
+        }
+
+        var body = await JsonSerializer.DeserializeAsync<ActivityRequest>(req.InputStream, Json);
+        if (body is null)
+        {
+            await WriteAsync(res, 400, new { error = "body vacio" });
+            return;
+        }
+
+        var id = await _store.UpsertAsync(body);
+        if (id is null) await WriteAsync(res, 400, new { error = "una actividad nueva necesita title" });
+        else await WriteAsync(res, 200, new { id });
+    }
+
+    static async Task WriteAsync(HttpListenerResponse res, int status, object payload)
+    {
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, Json));
+        res.StatusCode = status;
+        res.ContentType = "application/json; charset=utf-8";
+        res.ContentLength64 = bytes.Length;
+        await res.OutputStream.WriteAsync(bytes);
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        try { _listener.Stop(); _listener.Close(); } catch { }
+    }
+}

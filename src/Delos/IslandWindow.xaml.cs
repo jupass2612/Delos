@@ -1,0 +1,396 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Delos.Interop;
+using Delos.Services;
+using Microsoft.Win32;
+using static Delos.Interop.NativeMethods;
+
+namespace Delos;
+
+public partial class IslandWindow : Window
+{
+    enum IslandState { Idle, Activity, Expanded }
+
+    const int HotkeyToggleExpand = 1;
+    const int HotkeyToggleHidden = 2;
+
+    // tamaños de cada estado
+    static readonly Size IdleSize = new(132, 34);
+    static readonly Size ActivitySize = new(380, 40);
+    const double ExpandedWidth = 420;
+
+    public static readonly DependencyProperty PillRadiusProperty = DependencyProperty.Register(
+        nameof(PillRadius), typeof(double), typeof(IslandWindow),
+        new PropertyMetadata(17d, (d, e) => ((IslandWindow)d).Pill.CornerRadius = new CornerRadius((double)e.NewValue)));
+
+    public double PillRadius
+    {
+        get => (double)GetValue(PillRadiusProperty);
+        set => SetValue(PillRadiusProperty, value);
+    }
+
+    readonly MediaService _media;
+    readonly ActivityStore _store;
+
+    // el timer de dwell solo corre mientras el cursor esta encima
+    readonly DispatcherTimer _dwellTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+
+    // vigila el cursor solo mientras esta expandida, para saber cuando cerrar
+    readonly DispatcherTimer _expandedWatch = new() { Interval = TimeSpan.FromMilliseconds(100) };
+
+    IslandState _state = IslandState.Idle;
+    IntPtr _hwnd;
+    bool _clickThrough;
+    bool _userHidden;
+    bool _fullscreenHidden;
+    DateTime _dwellStart;
+    DateTime _lastOverPill;
+
+    // se guarda la referencia para que el GC no se lleve el callback
+    WinEventProc? _foregroundProc;
+    IntPtr _foregroundHook;
+
+    public IslandWindow(MediaService media, ActivityStore store)
+    {
+        _media = media;
+        _store = store;
+
+        InitializeComponent();
+        ActivitiesList.ItemsSource = _store.Items;
+
+        _media.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
+        _store.Changed += Refresh;
+
+        _dwellTimer.Tick += DwellTick;
+        _expandedWatch.Tick += ExpandedWatchTick;
+
+        SourceInitialized += OnSourceInitialized;
+        Loaded += (_, _) =>
+        {
+            PositionWindow();
+            Refresh();
+            SetState(ResolveCompactState(), force: true);
+        };
+        Closed += OnClosed;
+
+        SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+    }
+
+    // ---------- arranque / win32 ----------
+
+    void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        _hwnd = new WindowInteropHelper(this).Handle;
+
+        // fuera de alt+tab y sin robar el foco
+        var ex = GetWindowLong(_hwnd, GWL_EXSTYLE);
+        SetWindowLong(_hwnd, GWL_EXSTYLE, ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+
+        HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
+        RegisterHotKey(_hwnd, HotkeyToggleExpand, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE);
+        RegisterHotKey(_hwnd, HotkeyToggleHidden, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_D);
+
+        // cada que cambia la ventana activa revisamos si hay pantalla completa
+        _foregroundProc = (_, _, _, _, _, _, _) => CheckFullscreen();
+        _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
+            IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+    }
+
+    IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg != WM_HOTKEY) return IntPtr.Zero;
+
+        switch (wParam.ToInt32())
+        {
+            case HotkeyToggleExpand:
+                if (_userHidden) { _userHidden = false; UpdateVisibility(); }
+                if (_state == IslandState.Expanded) SetState(ResolveCompactState());
+                else Expand(grace: TimeSpan.FromSeconds(3));
+                handled = true;
+                break;
+            case HotkeyToggleHidden:
+                ToggleHidden();
+                handled = true;
+                break;
+        }
+        return IntPtr.Zero;
+    }
+
+    void OnClosed(object? sender, EventArgs e)
+    {
+        SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+        if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
+        UnregisterHotKey(_hwnd, HotkeyToggleExpand);
+        UnregisterHotKey(_hwnd, HotkeyToggleHidden);
+    }
+
+    void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(PositionWindow));
+
+    void PositionWindow()
+    {
+        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
+        Top = 0;
+    }
+
+    // ---------- visibilidad ----------
+
+    void CheckFullscreen()
+    {
+        if (SHQueryUserNotificationState(out var s) != 0) return;
+        _fullscreenHidden = s is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE;
+        UpdateVisibility();
+    }
+
+    void ToggleHidden()
+    {
+        _userHidden = !_userHidden;
+        UpdateVisibility();
+    }
+
+    void UpdateVisibility()
+    {
+        var hide = _userHidden || _fullscreenHidden;
+        if (hide && IsVisible)
+        {
+            EndDodge();
+            _expandedWatch.Stop();
+            Hide();
+        }
+        else if (!hide && !IsVisible)
+        {
+            Show();
+            SetState(ResolveCompactState(), force: true);
+        }
+    }
+
+    // ---------- esquivar / hover con intencion ----------
+
+    void Pill_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (_state == IslandState.Expanded || _dwellTimer.IsEnabled) return;
+        StartDodge();
+    }
+
+    // la isla se vuelve transparente a clics para no tapar pestañas o botones
+    // si el cursor se queda quieto encima, entonces si se abre
+    void StartDodge()
+    {
+        _dwellStart = DateTime.UtcNow;
+        SetClickThrough(true);
+        FadePill(Settings.DodgeOpacity);
+        _dwellTimer.Start();
+    }
+
+    void DwellTick(object? sender, EventArgs e)
+    {
+        if (!CursorOverPill())
+        {
+            EndDodge();
+            return;
+        }
+
+        if ((DateTime.UtcNow - _dwellStart).TotalMilliseconds >= Settings.DwellMs)
+        {
+            EndDodge();
+            Expand(grace: TimeSpan.Zero);
+        }
+    }
+
+    // grace: tiempo que aguanta abierta aunque el cursor no este encima (para el atajo)
+    void Expand(TimeSpan grace)
+    {
+        _lastOverPill = DateTime.UtcNow + grace;
+        SetState(IslandState.Expanded);
+        _expandedWatch.Start();
+    }
+
+    void ExpandedWatchTick(object? sender, EventArgs e)
+    {
+        if (_state != IslandState.Expanded)
+        {
+            _expandedWatch.Stop();
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        if (CursorOverPill() || Pill.ContextMenu?.IsOpen == true)
+        {
+            if (now > _lastOverPill) _lastOverPill = now;
+            return;
+        }
+
+        if ((now - _lastOverPill).TotalMilliseconds >= Settings.CollapseDelayMs)
+        {
+            _expandedWatch.Stop();
+            SetState(ResolveCompactState());
+        }
+    }
+
+    void EndDodge()
+    {
+        _dwellTimer.Stop();
+        SetClickThrough(false);
+        FadePill(1);
+    }
+
+    bool CursorOverPill()
+    {
+        if (!GetCursorPos(out var p) || PresentationSource.FromVisual(Pill) is null) return false;
+        var local = Pill.PointFromScreen(new Point(p.X, p.Y));
+        const double slack = 4;
+        return local.X >= -slack && local.Y >= -slack
+            && local.X <= Pill.ActualWidth + slack && local.Y <= Pill.ActualHeight + slack;
+    }
+
+    void SetClickThrough(bool on)
+    {
+        if (_clickThrough == on || _hwnd == IntPtr.Zero) return;
+        _clickThrough = on;
+        var ex = GetWindowLong(_hwnd, GWL_EXSTYLE);
+        SetWindowLong(_hwnd, GWL_EXSTYLE, on ? ex | WS_EX_TRANSPARENT : ex & ~WS_EX_TRANSPARENT);
+    }
+
+    // ---------- estados y animaciones ----------
+
+    IslandState ResolveCompactState() =>
+        _store.Items.Count > 0 || (_media.HasSession && _media.IsPlaying)
+            ? IslandState.Activity
+            : IslandState.Idle;
+
+    void SetState(IslandState next, bool force = false)
+    {
+        if (next == _state && !force) return;
+        _state = next;
+
+        switch (next)
+        {
+            case IslandState.Idle:
+                Morph(IdleSize.Width, IdleSize.Height, IdleSize.Height / 2);
+                ShowView(IdleView);
+                break;
+            case IslandState.Activity:
+                Morph(ActivitySize.Width, ActivitySize.Height, ActivitySize.Height / 2);
+                ShowView(ActivityView);
+                break;
+            case IslandState.Expanded:
+                Morph(ExpandedWidth, ExpandedHeight(), 20);
+                ShowView(ExpandedView);
+                break;
+        }
+    }
+
+    double ExpandedHeight()
+    {
+        var hasMedia = _media.HasSession;
+        var n = Math.Min(_store.Items.Count, Settings.VisibleActivities);
+
+        double h = 28 + 2; // margen + borde
+        if (hasMedia) h += 64;
+        if (hasMedia && n > 0) h += 25;
+        h += n * 48;
+        if (!hasMedia && n == 0) h += 36;
+        return h;
+    }
+
+    void Morph(double width, double height, double radius)
+    {
+        var duration = TimeSpan.FromMilliseconds(Settings.MorphMs);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        ease.Freeze();
+
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(width, duration) { EasingFunction = ease });
+        Pill.BeginAnimation(HeightProperty, new DoubleAnimation(height, duration) { EasingFunction = ease });
+        BeginAnimation(PillRadiusProperty, new DoubleAnimation(radius, duration) { EasingFunction = ease });
+    }
+
+    void ShowView(FrameworkElement view)
+    {
+        foreach (var v in new FrameworkElement[] { IdleView, ActivityView, ExpandedView })
+        {
+            var visible = v == view;
+            v.IsHitTestVisible = visible && v == ExpandedView;
+            // al salir se va rapido, al entrar espera un poco a que la pildora crezca
+            var anim = new DoubleAnimation(visible ? 1 : 0, TimeSpan.FromMilliseconds(Settings.FadeMs))
+            {
+                BeginTime = visible ? TimeSpan.FromMilliseconds(Settings.MorphMs / 3) : TimeSpan.Zero
+            };
+            v.BeginAnimation(OpacityProperty, anim);
+        }
+    }
+
+    void FadePill(double to) =>
+        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(150)));
+
+    // ---------- contenido ----------
+
+    void Refresh()
+    {
+        var top = _store.Top;
+        var playing = _media.HasSession && _media.IsPlaying;
+
+        // vista compacta: manda la actividad mas reciente, si no la musica
+        if (top is not null)
+        {
+            SetArt(ActArt, null);
+            ActGlyph.Text = top.GlyphText;
+            ActGlyph.Visibility = Visibility.Visible;
+            ActTitle.Text = top.Title;
+            ActSubtitle.Text = top.Subtitle ?? "";
+            ActProgress.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
+            ActProgress.Value = top.ProgressValue;
+            ActPercent.Text = top.PercentText;
+            ActPercent.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
+            ActState.Visibility = Visibility.Collapsed;
+        }
+        else if (playing)
+        {
+            SetArt(ActArt, _media.Art);
+            ActGlyph.Text = Glyphs.Music;
+            ActGlyph.Visibility = _media.Art is null ? Visibility.Visible : Visibility.Collapsed;
+            ActTitle.Text = _media.Title ?? "Reproduciendo";
+            ActSubtitle.Text = _media.Artist ?? "";
+            ActProgress.Visibility = Visibility.Collapsed;
+            ActPercent.Visibility = Visibility.Collapsed;
+            ActState.Text = Glyphs.Volume;
+            ActState.Visibility = Visibility.Visible;
+        }
+
+        // vista expandida
+        MediaCard.Visibility = _media.HasSession ? Visibility.Visible : Visibility.Collapsed;
+        if (_media.HasSession)
+        {
+            MediaTitle.Text = _media.Title ?? "Sin título";
+            MediaArtist.Text = _media.Artist ?? "";
+            SetArt(MediaArt, _media.Art);
+            PlayPauseGlyph.Text = _media.IsPlaying ? Glyphs.Pause : Glyphs.Play;
+        }
+
+        var n = _store.Items.Count;
+        Divider.Visibility = _media.HasSession && n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ActivitiesHost.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyHint.Visibility = !_media.HasSession && n == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
+        else SetState(ResolveCompactState());
+    }
+
+    static void SetArt(Border target, ImageSource? source)
+    {
+        target.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill };
+        target.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // ---------- botones y menu ----------
+
+    void Prev_Click(object sender, RoutedEventArgs e) => _ = _media.PreviousAsync();
+    void PlayPause_Click(object sender, RoutedEventArgs e) => _ = _media.PlayPauseAsync();
+    void Next_Click(object sender, RoutedEventArgs e) => _ = _media.NextAsync();
+
+    void HideMenu_Click(object sender, RoutedEventArgs e) => ToggleHidden();
+    void ExitMenu_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
+}

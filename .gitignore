@@ -1,0 +1,21 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.cache
+*.log
+TestResults/
+publish/
+*.pubxml.user
+
+## Rider / VS Code
+.idea/
+.vscode/
+
+## Windows
+Thumbs.db
+desktop.ini
