@@ -2,11 +2,75 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Delos"
-        Width="460" Height="420" Top="0"
+        Width="460" Height="520" Top="0"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         FontFamily="{StaticResource UiFont}"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <!-- pestañas de la vista expandida -->
+        <Style x:Key="IslandTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bg" Height="28" MinWidth="36" Padding="10,0" CornerRadius="14" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Surface2}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource IslandChip}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- la x chiquita para quitar un archivo de la bandeja -->
+        <Style x:Key="TileRemove" TargetType="Button">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="10" Background="{DynamicResource IslandBg}"
+                                BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                            <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="8"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Danger}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- marca de Bloq Mayus -->
+        <Style x:Key="CapsBadge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </Style>
+    </Window.Resources>
 
     <!-- la ventana es transparente; solo la pildora recibe clics -->
     <Grid>
@@ -15,7 +79,8 @@
                 Width="132" Height="34" CornerRadius="17"
                 Background="{DynamicResource IslandBg}"
                 BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
-                MouseEnter="Pill_MouseEnter">
+                MouseEnter="Pill_MouseEnter"
+                AllowDrop="True" DragEnter="Pill_DragEnter" DragOver="Pill_DragOver" DragLeave="Pill_DragLeave" Drop="Pill_Drop">
 
             <Border.ContextMenu>
                 <ContextMenu x:Name="IslandMenu">
@@ -89,6 +154,23 @@
 
                 <!-- reposo: pildora chica con un punto -->
                 <Grid x:Name="IdleView" IsHitTestVisible="False">
+                    <StackPanel x:Name="IdleIndicators" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <StackPanel x:Name="IdleWeather" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
+                            <TextBlock x:Name="IdleWeatherSymbol" FontFamily="Segoe UI Symbol" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource IconBrush}"/>
+                            <TextBlock x:Name="IdleWeatherTemp" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimary}"/>
+                        </StackPanel>
+                        <Border x:Name="IdleCaps" Style="{StaticResource CapsBadge}" Margin="0,0,10,0">
+                            <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel x:Name="IdleShelf" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
+                            <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource IconBrush}"/>
+                            <TextBlock x:Name="IdleShelfCount" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimary}"/>
+                        </StackPanel>
+                    </StackPanel>
                     <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}"
                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 </Grid>
@@ -124,11 +206,55 @@
                                    Foreground="{DynamicResource TextSecondary}"/>
                         <TextBlock x:Name="ActState" FontFamily="{StaticResource IconFont}" FontSize="12"
                                    Foreground="{DynamicResource IconBrush}"/>
+                        <!-- barritas con el nivel de la musica -->
+                        <StackPanel x:Name="VizBars" Orientation="Horizontal" Height="16" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Rectangle Width="3" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                            <Rectangle Width="3" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                            <Rectangle Width="3" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                            <Rectangle Width="3" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                        </StackPanel>
+                        <Border x:Name="ActCaps" Style="{StaticResource CapsBadge}" Margin="8,0,0,0">
+                            <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                        </Border>
                     </StackPanel>
                 </Grid>
 
-                <!-- expandida: musica + lista de actividades -->
-                <StackPanel x:Name="ExpandedView" Opacity="0" IsHitTestVisible="False" Margin="16,14,16,14">
+                <!-- expandida: pestañas (inicio, bandeja, portapapeles) -->
+                <StackPanel x:Name="ExpandedView" Opacity="0" IsHitTestVisible="False" Margin="16,12,16,14">
+
+                    <!-- pestañas a la izquierda; clima y sistema a la derecha -->
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="TabHome" GroupName="IslandTabs" Style="{StaticResource IslandTab}" IsChecked="True" Checked="Tab_Checked">
+                                <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="13"/>
+                            </RadioButton>
+                            <RadioButton x:Name="TabShelf" GroupName="IslandTabs" Style="{StaticResource IslandTab}" Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="ShelfCount" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabClip" GroupName="IslandTabs" Style="{StaticResource IslandTab}" Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE77F;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="ClipCount" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel x:Name="HeaderWeather" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,0" Background="Transparent">
+                                <TextBlock x:Name="HeaderWeatherSymbol" FontFamily="Segoe UI Symbol" FontSize="13" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource IconBrush}"/>
+                                <TextBlock x:Name="HeaderWeatherTemp" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextPrimary}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="StatsText" FontSize="12" VerticalAlignment="Center" Background="Transparent"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- inicio: musica + actividades -->
+                    <StackPanel x:Name="HomePanel">
 
                     <Grid x:Name="MediaCard" Height="64">
                         <Grid.ColumnDefinitions>
@@ -252,6 +378,130 @@
                                Foreground="{DynamicResource TextSecondary}" TextAlignment="Center">
                         Sin actividades por ahora<LineBreak/>Ctrl+Alt+Espacio abre y cierra la isla
                     </TextBlock>
+                    </StackPanel>
+
+                    <!-- bandeja de archivos -->
+                    <StackPanel x:Name="ShelfPanel" Visibility="Collapsed">
+                        <Grid x:Name="DropZone" Height="96" Margin="0,0,0,8">
+                            <Rectangle x:Name="DropBorder" RadiusX="12" RadiusY="12" StrokeThickness="1.5" StrokeDashArray="4 3"
+                                       Stroke="{DynamicResource SecondaryBorder}"/>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="18" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource IconBrush}"/>
+                                <TextBlock x:Name="DropTitle" Text="Suelta aquí tus archivos" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="Se quedan aquí hasta que los arrastres a otro lado" FontSize="11" Margin="0,2,0,0"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer x:Name="ShelfHost" MaxHeight="180" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="ShelfList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid x:Name="Tile" Width="72" Height="84" Margin="0,0,5,6" Background="Transparent" Cursor="Hand"
+                                              ToolTip="{Binding Path}"
+                                              PreviewMouseLeftButtonDown="ShelfTile_Down" PreviewMouseMove="ShelfTile_Move" MouseLeftButtonUp="ShelfTile_Up">
+                                            <Border x:Name="TileBg" CornerRadius="10" Background="{DynamicResource IslandChip}" Opacity="0"/>
+                                            <StackPanel Margin="4,8,4,4">
+                                                <Image Source="{Binding Icon}" Width="40" Height="40" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="11" Margin="0,6,0,0" MaxHeight="28"
+                                                           TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimary}"/>
+                                            </StackPanel>
+                                            <Button x:Name="TileRemove" Style="{StaticResource TileRemove}" Margin="0,-4,-4,0"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed"
+                                                    Click="ShelfRemove_Click"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="TileBg" Property="Opacity" Value="1"/>
+                                                <Setter TargetName="TileRemove" Property="Visibility" Value="Visible"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Grid x:Name="ShelfFooter" Margin="0,6,0,0">
+                            <!-- se arrastra para llevarte todos los archivos de una vez -->
+                            <Border x:Name="DragAll" Height="28" Padding="12,0" CornerRadius="14" HorizontalAlignment="Left" Cursor="SizeAll"
+                                    Background="{DynamicResource IslandChip}"
+                                    PreviewMouseLeftButtonDown="DragAll_Down" PreviewMouseMove="DragAll_Move">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE7C2;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource IconBrush}"/>
+                                    <TextBlock x:Name="DragAllText" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimary}"/>
+                                </StackPanel>
+                            </Border>
+                            <Button Content="Vaciar" Style="{StaticResource SmallSecondaryButton}" HorizontalAlignment="Right" Click="ShelfClear_Click"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- historial del portapapeles -->
+                    <StackPanel x:Name="ClipPanel" Visibility="Collapsed">
+                        <ScrollViewer x:Name="ClipHost" MaxHeight="256" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="ClipList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid x:Name="Row" Height="42" Margin="0,0,0,2" Background="Transparent" Cursor="Hand"
+                                              MouseLeftButtonUp="ClipRow_Click">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="RowBg" Grid.ColumnSpan="3" CornerRadius="10" Background="{DynamicResource IslandChip}" Opacity="0"/>
+                                            <Border Width="28" Height="28" CornerRadius="8" Margin="6,0,0,0" HorizontalAlignment="Left"
+                                                    Background="{DynamicResource IslandChip}">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                                               Foreground="{DynamicResource IconBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <Image Source="{Binding Thumb}" Stretch="UniformToFill"
+                                                           Visibility="{Binding HasThumb, Converter={StaticResource BoolToVis}}">
+                                                        <Image.Clip>
+                                                            <RectangleGeometry Rect="0,0,28,28" RadiusX="8" RadiusY="8"/>
+                                                        </Image.Clip>
+                                                    </Image>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Preview}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimary}"/>
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextSecondary}"/>
+                                            </StackPanel>
+                                            <Button x:Name="CopyBtn" Grid.Column="2" Style="{StaticResource IconButton}" Width="32" Height="32"
+                                                    Content="&#xE8C8;" FontSize="12" Margin="0,0,4,0" Visibility="Hidden"
+                                                    ToolTip="Solo copiar" Click="ClipCopy_Click"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="RowBg" Property="Opacity" Value="0.55"/>
+                                                <Setter TargetName="CopyBtn" Property="Visibility" Value="Visible"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <TextBlock x:Name="ClipEmpty" Height="36" FontSize="12" TextAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondary}"/>
+
+                        <Grid x:Name="ClipFooter" Margin="0,6,0,0">
+                            <TextBlock Text="Clic para pegar en la app donde estabas" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <Button Content="Borrar" Style="{StaticResource SmallSecondaryButton}" HorizontalAlignment="Right" Click="ClipClear_Click"/>
+                        </Grid>
+                    </StackPanel>
                 </StackPanel>
 
             </Grid>

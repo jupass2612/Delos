@@ -11,6 +11,7 @@ internal static class AppPaths
 
     public static string Settings => Path.Combine(DataDir, "settings.json");
     public static string CrashLog => Path.Combine(DataDir, "crash.log");
+    public static string Shelf => Path.Combine(DataDir, "bandeja.json");
 
     // version vieja guardaba aqui y bloqueaba el instalador
     public static readonly string LegacySettings = Path.Combine(

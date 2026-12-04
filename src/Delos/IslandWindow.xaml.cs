@@ -7,6 +7,9 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using System.Collections.Specialized;
+using System.Diagnostics;
+using Delos.Connectors;
 using Delos.Interop;
 using Delos.Dialogs;
 using Delos.Services;
@@ -26,6 +29,8 @@ public partial class IslandWindow : Window
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
+    // la ventana mide 520; se deja aire para la sombra
+    const double MaxExpandedHeight = 500;
     static readonly Size ActivitySize = new(380, 40);
     const double ExpandedWidth = 420;
 
@@ -61,6 +66,19 @@ public partial class IslandWindow : Window
     DateTime _dwellStart;
     DateTime _lastOverPill;
 
+    // barritas de la musica (solo corre mientras se ven)
+    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+    readonly AudioMeter _meter = new();
+    readonly double[] _bars = new double[4];
+    readonly Random _rng = new();
+
+    // bandeja: arrastrar hacia la isla y desde la isla
+    bool _dragOver;
+    bool _draggingOut;
+    Point _dragStart;
+    ShelfItem? _pressedTile;
+    bool _pressedAll;
+
     // se guarda la referencia para que el GC no se lleve el callback
     WinEventProc? _foregroundProc;
     IntPtr _foregroundHook;
@@ -78,6 +96,20 @@ public partial class IslandWindow : Window
 
         InitializeComponent();
         ActivitiesList.ItemsSource = _store.Items;
+        ShelfList.ItemsSource = ShelfService.Items;
+        ClipList.ItemsSource = ClipboardHistoryConnector.Items;
+
+        ShelfService.Items.CollectionChanged += (_, _) => RefreshExtras();
+        ClipboardHistoryConnector.Items.CollectionChanged += (_, _) => RefreshExtras();
+        CapsLockConnector.Changed += RefreshExtras;
+        WeatherConnector.Changed += RefreshExtras;
+        SystemMonitor.Sampled += RefreshStats;
+        _vizTimer.Tick += VizTick;
+
+        TabHome.ToolTip = CenteredTip("Inicio");
+        TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
+        TabClip.ToolTip = CenteredTip("Portapapeles");
+        StatsText.ToolTip = CenteredTip("Procesador, memoria y temperatura");
 
         _media.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
         _store.Changed += Refresh;
@@ -111,6 +143,7 @@ public partial class IslandWindow : Window
         // al pasar a una pantalla con otro DPI, WPF cambia el tamaño: se vuelve a centrar
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(PositionWindow));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(PositionWindow));
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshExtras));
     }
 
     // ---------- arranque / win32 ----------
@@ -166,6 +199,8 @@ public partial class IslandWindow : Window
         UnregisterHotKey(_hwnd, HotkeyToggleExpand);
         UnregisterHotKey(_hwnd, HotkeyToggleHidden);
         UnregisterHotKey(_hwnd, HotkeySettings);
+        _vizTimer.Stop();
+        _meter.Dispose();
     }
 
     void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(PositionWindow));
@@ -327,7 +362,7 @@ public partial class IslandWindow : Window
         }
 
         var now = DateTime.UtcNow;
-        if (CursorOverPill() || Pill.ContextMenu?.IsOpen == true)
+        if (CursorOverPill() || Pill.ContextMenu?.IsOpen == true || _dragOver || _draggingOut)
         {
             if (now > _lastOverPill) _lastOverPill = now;
             return;
@@ -339,6 +374,9 @@ public partial class IslandWindow : Window
             SetState(ResolveCompactState());
         }
     }
+
+    // al cerrarse vuelve a la pestaña de inicio
+    void ResetTab() => TabHome.IsChecked = true;
 
     void EndDodge()
     {
@@ -379,7 +417,7 @@ public partial class IslandWindow : Window
         switch (next)
         {
             case IslandState.Idle:
-                Morph(IdleSize.Width, IdleSize.Height, IdleSize.Height / 2);
+                Morph(IdleWidth(), IdleSize.Height, IdleSize.Height / 2);
                 ShowView(IdleView);
                 break;
             case IslandState.Activity:
@@ -387,24 +425,30 @@ public partial class IslandWindow : Window
                 ShowView(ActivityView);
                 break;
             case IslandState.Expanded:
+                SystemMonitor.RefreshTemperature();
+                RefreshStats();
                 Morph(ExpandedWidth, ExpandedHeight(), 20);
                 ShowView(ExpandedView);
                 break;
         }
+
+        if (next != IslandState.Expanded) ResetTab();
+        UpdateViz();
     }
 
+    // la pildora en reposo crece si trae clima, mayusculas o archivos
+    double IdleWidth()
+    {
+        IdleIndicators.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var w = IdleIndicators.DesiredSize.Width;
+        return w <= 0 ? IdleSize.Width : Math.Max(IdleSize.Width, Math.Ceiling(14 + w + 34));
+    }
+
+    // se mide el contenido de la pestaña abierta (margenes incluidos) + el borde
     double ExpandedHeight()
     {
-        var hasMedia = _media.HasSession;
-        var n = Math.Min(_store.Items.Count, Settings.VisibleActivities);
-
-        double h = 28 + 2; // margen + borde
-        if (hasMedia) h += 64;
-        if (hasMedia && n > 0) h += 25;
-        // filas visibles; las que traen botones miden 40 mas
-        h += _store.Items.Take(n).Sum(a => a.HasActions ? 88 : 48);
-        if (!hasMedia && n == 0) h += 36;
-        return h;
+        ExpandedView.Measure(new Size(ExpandedWidth - 2, double.PositiveInfinity));
+        return Math.Min(Math.Ceiling(ExpandedView.DesiredSize.Height) + 2, MaxExpandedHeight);
     }
 
     void Morph(double width, double height, double radius)
@@ -469,7 +513,7 @@ public partial class IslandWindow : Window
             ActProgress.Visibility = Visibility.Collapsed;
             ActPercent.Visibility = Visibility.Collapsed;
             ActState.Text = Glyphs.Volume;
-            ActState.Visibility = Visibility.Visible;
+            ActState.Visibility = SettingsService.Current.Visualizer ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // vista expandida
@@ -488,8 +532,10 @@ public partial class IslandWindow : Window
         ActivitiesHost.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyHint.Visibility = !_media.HasSession && n == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        RefreshExtras();
         if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
         else SetState(ResolveCompactState());
+        UpdateViz();
     }
 
     // vencidas y privacidad: chip y subtitulo en rojo
@@ -512,6 +558,239 @@ public partial class IslandWindow : Window
         target.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill };
         target.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    // ---------- extras: clima, mayusculas, bandeja, portapapeles ----------
+
+    void RefreshExtras()
+    {
+        // clima
+        var hasWeather = WeatherConnector.Temp is not null;
+        var temp = hasWeather ? $"{WeatherConnector.Temp:0}°" : "";
+        IdleWeather.Visibility = HeaderWeather.Visibility = hasWeather ? Visibility.Visible : Visibility.Collapsed;
+        IdleWeatherSymbol.Text = HeaderWeatherSymbol.Text = WeatherConnector.Symbol ?? "";
+        IdleWeatherTemp.Text = HeaderWeatherTemp.Text = temp;
+        HeaderWeather.ToolTip = WeatherConnector.Place;
+
+        // mayusculas
+        var caps = CapsLockConnector.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        IdleCaps.Visibility = caps;
+        ActCaps.Visibility = caps;
+
+        // bandeja
+        var files = ShelfService.Items.Count;
+        IdleShelf.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleShelfCount.Text = files.ToString();
+        ShelfCount.Text = files.ToString();
+        ShelfCount.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DropZone.Visibility = files == 0 || _dragOver ? Visibility.Visible : Visibility.Collapsed;
+        DropTitle.Text = _dragOver ? "Suelta para agregarlos" : "Suelta aquí tus archivos";
+        DropBorder.SetResourceReference(Shape.StrokeProperty, _dragOver ? "Accent" : "SecondaryBorder");
+        ShelfHost.Visibility = ShelfFooter.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DragAllText.Text = files == 1 ? "Arrastrar" : $"Arrastrar los {files}";
+
+        // portapapeles
+        var clips = ClipboardHistoryConnector.Items.Count;
+        ClipCount.Text = clips.ToString();
+        ClipCount.Visibility = clips > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClipHost.Visibility = ClipFooter.Visibility = clips > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClipEmpty.Visibility = clips == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClipEmpty.Text = SettingsService.Current.ClipboardConnector
+            ? "Todavía no copias nada\nLo que copies aparece aquí"
+            : "El historial está apagado\nPréndelo en Ajustes → Conectores";
+
+        if (_state == IslandState.Idle) Morph(IdleWidth(), IdleSize.Height, IdleSize.Height / 2);
+        else if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
+    }
+
+    // solo se pinta mientras esta abierta
+    void RefreshStats()
+    {
+        if (_state != IslandState.Expanded) return;
+        var t = SystemMonitor.Temperature is { } c ? $" · {c:0}°C" : "";
+        StatsText.Text = $"CPU {SystemMonitor.Cpu:0}% · RAM {SystemMonitor.Ram:0}%{t}";
+    }
+
+    void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        // el evento puede llegar antes de que exista el contenido
+        if (HomePanel is null || ShelfPanel is null || ClipPanel is null) return;
+        HomePanel.Visibility = TabHome.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ShelfPanel.Visibility = TabShelf.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ClipPanel.Visibility = TabClip.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
+    }
+
+    // ---------- barritas de la musica ----------
+
+    void UpdateViz()
+    {
+        var show = _state == IslandState.Activity && _store.Top is null
+                   && _media.HasSession && _media.IsPlaying && SettingsService.Current.Visualizer;
+        VizBars.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show && !_vizTimer.IsEnabled) _vizTimer.Start();
+        else if (!show && _vizTimer.IsEnabled) _vizTimer.Stop();
+    }
+
+    // un solo nivel (el pico) repartido en 4 barras con algo de movimiento propio
+    void VizTick(object? sender, EventArgs e)
+    {
+        var peak = Math.Min(1, _meter.Peak() * 1.6);
+        var t = Environment.TickCount64 / 1000.0;
+        for (var i = 0; i < _bars.Length; i++)
+        {
+            var wave = 0.55 + 0.45 * Math.Sin(t * (5 + i * 1.7) + i * 1.3);
+            var target = peak < 0.02 ? 0 : peak * (0.5 + 0.5 * wave) * (0.8 + 0.2 * _rng.NextDouble());
+            // sube rapido y baja suave
+            _bars[i] += (target - _bars[i]) * (target > _bars[i] ? 0.6 : 0.25);
+            ((Rectangle)VizBars.Children[i]).Height = 3 + _bars[i] * 13;
+        }
+    }
+
+    // ---------- bandeja: soltar archivos en la isla ----------
+
+    void Pill_DragEnter(object sender, DragEventArgs e)
+    {
+        if (!AcceptsDrop(e)) return;
+        if (_dragOver) return;
+        _dragOver = true;
+        EndDodge();
+        TabShelf.IsChecked = true;
+        if (_state != IslandState.Expanded) Expand(grace: TimeSpan.FromSeconds(2));
+        RefreshExtras();
+    }
+
+    void Pill_DragOver(object sender, DragEventArgs e)
+    {
+        if (!AcceptsDrop(e)) return;
+        _lastOverPill = DateTime.UtcNow;
+    }
+
+    // tambien llega al pasar entre elementos de adentro; solo cuenta si de verdad salio
+    void Pill_DragLeave(object sender, DragEventArgs e)
+    {
+        if (!_dragOver || CursorOverPill()) return;
+        _dragOver = false;
+        _lastOverPill = DateTime.UtcNow;
+        RefreshExtras();
+    }
+
+    void Pill_Drop(object sender, DragEventArgs e)
+    {
+        var wasOver = _dragOver;
+        _dragOver = false;
+        if (AcceptsDrop(e) && e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+            ShelfService.Add(paths);
+        // se queda abierta un momento para que veas lo que soltaste
+        _lastOverPill = DateTime.UtcNow + TimeSpan.FromSeconds(1.5);
+        if (wasOver) RefreshExtras();
+    }
+
+    bool AcceptsDrop(DragEventArgs e)
+    {
+        var ok = !_draggingOut && e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+        return ok;
+    }
+
+    // ---------- bandeja: sacar archivos de la isla ----------
+
+    void ShelfTile_Down(object sender, MouseButtonEventArgs e)
+    {
+        // la x de quitar no inicia arrastre
+        _pressedTile = IsInsideButton(e.OriginalSource as DependencyObject) ? null : (sender as FrameworkElement)?.DataContext as ShelfItem;
+        _dragStart = e.GetPosition(this);
+    }
+
+    void ShelfTile_Move(object sender, MouseEventArgs e)
+    {
+        if (_pressedTile is not { } item || e.LeftButton != MouseButtonState.Pressed || !MovedEnough(e)) return;
+        _pressedTile = null;
+        DragOut((DependencyObject)sender, new[] { item.Path });
+    }
+
+    // clic sin arrastrar: abre el archivo
+    void ShelfTile_Up(object sender, MouseButtonEventArgs e)
+    {
+        if (_pressedTile is not { } item) return;
+        _pressedTile = null;
+        try { Process.Start(new ProcessStartInfo(item.Path) { UseShellExecute = true }); } catch { }
+    }
+
+    void DragAll_Down(object sender, MouseButtonEventArgs e)
+    {
+        _pressedAll = true;
+        _dragStart = e.GetPosition(this);
+    }
+
+    void DragAll_Move(object sender, MouseEventArgs e)
+    {
+        if (!_pressedAll || e.LeftButton != MouseButtonState.Pressed || !MovedEnough(e)) return;
+        _pressedAll = false;
+        DragOut((DependencyObject)sender, ShelfService.Items.Select(i => i.Path).ToArray());
+    }
+
+    bool MovedEnough(MouseEventArgs e)
+    {
+        var d = e.GetPosition(this) - _dragStart;
+        return Math.Abs(d.X) >= SystemParameters.MinimumHorizontalDragDistance
+            || Math.Abs(d.Y) >= SystemParameters.MinimumVerticalDragDistance;
+    }
+
+    // se arrastra como si vinieran del Explorador: sirve para carpetas, correos y chats
+    void DragOut(DependencyObject source, string[] paths)
+    {
+        if (paths.Length == 0) return;
+        _draggingOut = true;
+        try
+        {
+            var data = new DataObject(DataFormats.FileDrop, paths);
+            DragDrop.DoDragDrop(source, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+        }
+        catch { }
+        finally
+        {
+            _draggingOut = false;
+            _lastOverPill = DateTime.UtcNow;
+            // si los moviste a otra carpeta ya no estan donde estaban
+            ShelfService.Prune();
+        }
+    }
+
+    static bool IsInsideButton(DependencyObject? d)
+    {
+        while (d != null)
+        {
+            if (d is Button) return true;
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
+    void ShelfRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ShelfItem item }) ShelfService.Remove(item);
+    }
+
+    void ShelfClear_Click(object sender, RoutedEventArgs e) => ShelfService.Clear();
+
+    // ---------- portapapeles ----------
+
+    void ClipRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: ClipItem item }) return;
+        // se cierra primero para que el pegado caiga en tu app
+        SetState(ResolveCompactState());
+        ClipboardHistoryConnector.Use(item, paste: true);
+    }
+
+    void ClipCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ClipItem item }) ClipboardHistoryConnector.Use(item, paste: false);
+        e.Handled = true;
+    }
+
+    void ClipClear_Click(object sender, RoutedEventArgs e) => ClipboardHistoryConnector.Clear();
 
     // ---------- temas ----------
 

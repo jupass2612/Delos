@@ -6,7 +6,7 @@ En el mito griego, Delos era una isla que flotaba a la deriva hasta que la ancla
 
 ## Qué la hace distinta
 
-- **No tapa lo que estás usando.** Cuando el cursor pasa por encima, la isla se vuelve semitransparente y deja pasar los clics, así puedes darle a una pestaña o a un botón que esté debajo. Solo se abre si dejas el cursor quieto encima un momento (350 ms).
+- **No tapa lo que estás usando.** Cuando el cursor pasa por encima, la isla se vuelve semitransparente y deja pasar los clics, así puedes darle a una pestaña o a un botón que esté debajo. Solo se abre si dejas el cursor quieto encima un momento (650 ms; en *Ajustes → Apariencia* puedes elegir 400 ms o 1 s).
 - **No gasta nada en reposo.** No hay polling ni redibujado continuo; todo funciona por eventos. Los únicos timers corren mientras el cursor está encima o la isla está abierta.
 - **API local de Live Activities.** Cualquier app, script o servicio puede mandar una actividad en vivo (progreso de un build, un deploy, una descarga) con un simple `POST` a `localhost`.
 - **Se oculta en pantalla completa.** Juegos, presentaciones y videos a pantalla completa la esconden sola.
@@ -72,8 +72,18 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Batería | *Cargando* / *Sin cargador* con el %, y *Batería baja* al 20 % y al 10 % | El estado de energía de Windows (en PC de escritorio no hace nada) |
 | Red y VPN | *Wi-Fi conectado*, *Sin internet* y VPN que entra o sale | El perfil de red de Windows y los adaptadores VPN (AnyConnect, GlobalProtect, Forti, WireGuard…) |
 | Capturas | Miniatura de la captura con *Guardar* (en Imágenes\Screenshots) y *Abrir* | El portapapeles, solo cuando la imagen viene de la herramienta Recortes (`Win+Shift+S`) |
+| Portapapeles | Los últimos 15 que copiaste (texto, enlaces, imágenes, archivos); clic para pegar | El portapapeles; respeta lo que marcan los gestores de contraseñas y no se guarda al cerrar |
+| Bloq Mayús | Aviso al cambiarlo y una marca ⇪ en la isla mientras está prendido | Un hook de teclado de Windows |
+| Rendimiento | CPU, RAM y temperatura arriba a la derecha de la isla abierta; aviso con la app culpable si algo pasa 30 s al 95 % | Windows (la temperatura sale de las zonas térmicas; no todas las PC la reportan) |
+| Clima | Temperatura en la isla y *Va a llover* si viene lluvia en las próximas 2 horas | Open-Meteo, con la ciudad de Ajustes o la ubicación de Windows |
 
 Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios compartidos → *Publicar un calendario*, copia el enlace ICS y pégalo en *Ajustes → Conectores*. Si Cronos manda la misma junta, la isla la junta en una sola.
+
+## Pestañas de la isla abierta
+
+- **Inicio**: música y actividades.
+- **Bandeja**: arrastra archivos a la isla y se quedan ahí (Delos guarda la ruta, no copia el archivo). Luego los arrastras a una carpeta, un correo o un chat; clic abre el archivo. *Arrastrar los N* se lleva todos de una vez.
+- **Portapapeles**: historial; clic pega en la app donde estabas, el botón de copiar solo lo copia.
 
 ## Temas
 

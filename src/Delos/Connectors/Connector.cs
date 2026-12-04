@@ -56,6 +56,10 @@ public sealed class ConnectorManager : IDisposable
             (new BatteryConnector(store), s => s.BatteryConnector),
             (new NetworkConnector(store), s => s.NetworkConnector),
             (new ScreenshotConnector(store), s => s.ScreenshotConnector),
+            (new ClipboardHistoryConnector(store), s => s.ClipboardConnector),
+            (new CapsLockConnector(store), s => s.CapsLockConnector),
+            (new PerformanceConnector(store), s => s.PerformanceConnector),
+            (new WeatherConnector(store), s => s.WeatherConnector),
         };
         SettingsService.Changed += Apply;
         Apply();

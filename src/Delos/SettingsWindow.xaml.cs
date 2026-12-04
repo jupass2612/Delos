@@ -79,6 +79,12 @@ public partial class SettingsWindow : Window
         BatteryToggle.IsChecked = s.BatteryConnector;
         NetworkToggle.IsChecked = s.NetworkConnector;
         ScreenshotToggle.IsChecked = s.ScreenshotConnector;
+        ClipboardToggle.IsChecked = s.ClipboardConnector;
+        CapsToggle.IsChecked = s.CapsLockConnector;
+        PerformanceToggle.IsChecked = s.PerformanceConnector;
+        WeatherToggle.IsChecked = s.WeatherConnector;
+        VisualizerToggle.IsChecked = s.Visualizer;
+        CityBox.Text = s.WeatherCity ?? "";
         IcsBox.Text = s.MeetingsIcsUrl ?? "";
         foreach (RadioButton opt in ScreenOptions.Children)
             opt.IsChecked = (string)opt.Tag == s.Screen;
@@ -219,7 +225,32 @@ public partial class SettingsWindow : Window
         s.BatteryConnector = BatteryToggle.IsChecked == true;
         s.NetworkConnector = NetworkToggle.IsChecked == true;
         s.ScreenshotConnector = ScreenshotToggle.IsChecked == true;
+        s.ClipboardConnector = ClipboardToggle.IsChecked == true;
+        s.CapsLockConnector = CapsToggle.IsChecked == true;
+        s.PerformanceConnector = PerformanceToggle.IsChecked == true;
+        s.WeatherConnector = WeatherToggle.IsChecked == true;
     });
+
+    void VisualizerToggle_Click(object sender, RoutedEventArgs e) =>
+        SettingsService.Update(s => s.Visualizer = VisualizerToggle.IsChecked == true);
+
+    async void SaveCity_Click(object sender, RoutedEventArgs e)
+    {
+        var city = CityBox.Text.Trim();
+        SettingsService.Update(s => s.WeatherCity = city.Length == 0 ? null : city);
+        if (!SettingsService.Current.WeatherConnector)
+        {
+            CityStatus.Text = "Guardada. Prende el clima para verlo en la isla.";
+            return;
+        }
+
+        CityStatus.Text = "Buscando el clima…";
+        // el conector vuelve a buscar al cambiar el ajuste; se espera un poco para mostrar el resultado
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        CityStatus.Text = Connectors.WeatherConnector.Temp is { } t
+            ? $"{Connectors.WeatherConnector.Place}: {t:0}° {Connectors.WeatherConnector.Symbol}"
+            : Connectors.WeatherConnector.Status ?? "No se encontró la ciudad; prueba con otro nombre.";
+    }
 
     async void SaveIcs_Click(object sender, RoutedEventArgs e)
     {

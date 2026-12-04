@@ -99,6 +99,8 @@ public partial class App : Application
 
         SettingsService.Load();
         ThemeService.LoadSaved();
+        ShelfService.Load();
+        SystemMonitor.Start();
 
         var store = new ActivityStore(Dispatcher);
         var media = new MediaService();

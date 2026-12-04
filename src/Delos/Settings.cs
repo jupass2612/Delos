@@ -6,7 +6,7 @@ internal static class Settings
     public const int ApiPort = 4510;
 
     // tiempo que el cursor debe quedarse encima para abrir la isla
-    public const int DwellMs = 350;
+    public const int DwellMs = 650;
     public const int CollapseDelayMs = 300;
 
     public const int MorphMs = 220;

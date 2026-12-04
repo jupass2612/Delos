@@ -258,7 +258,8 @@
                 </StackPanel>
 
                 <!-- Apariencia (igual a la propuesta) -->
-                <StackPanel x:Name="PageAppearance" Visibility="Collapsed">
+                <ScrollViewer x:Name="PageAppearance" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
+                <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="Apariencia" Style="{StaticResource SectionTitle}"/>
 
                     <TextBlock Text="TEMA" Style="{StaticResource GroupLabel}" Margin="0,24,0,12"/>
@@ -285,11 +286,21 @@
                                       AutomationProperties.Name="Ocultar en pantalla completa" Click="FullscreenToggle_Click"/>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Barritas con la música" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Se mueven con lo que suena mientras escuchas algo" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="VisualizerToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Barritas con la música" Click="VisualizerToggle_Click"/>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Tiempo para abrir" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Cuánto debe quedarse el cursor encima" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Cuánto debe quedarse el cursor encima: 0.4, 0.65 o 1 segundo" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="3" CornerRadius="8"
                                     Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
@@ -302,6 +313,7 @@
                         </Grid>
                     </Border>
                 </StackPanel>
+                </ScrollViewer>
 
                 <!-- Atajos -->
                 <StackPanel x:Name="PageShortcuts" Visibility="Collapsed">
@@ -433,6 +445,59 @@
                                       AutomationProperties.Name="Capturas" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Portapapeles" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Lo último que copiaste, en la isla; no se guarda al cerrar Delos" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ClipboardToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Portapapeles" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Bloq Mayús" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Aviso al prenderlo y una marca en la isla mientras está activo" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="CapsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Bloq Mayús" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Rendimiento" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="CPU, RAM y temperatura en la isla; aviso si algo se queda al 100 %" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PerformanceToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Rendimiento" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Clima" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Temperatura en la isla y aviso si va a llover en las próximas 2 horas" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="WeatherToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Clima" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="0,4,0,12">
+                        <TextBlock Text="Ciudad del clima" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Vacía usa la ubicación de Windows (si está permitida)" Style="{StaticResource RowDesc}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CityBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Ciudad del clima"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveCity_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="CityStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                    </StackPanel>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">

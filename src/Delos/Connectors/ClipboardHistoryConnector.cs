@@ -1,0 +1,232 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Delos.Services;
+
+namespace Delos.Connectors;
+
+// lo ultimo que copiaste; solo en memoria, al cerrar Delos se borra
+public sealed class ClipboardHistoryConnector : Connector
+{
+    const int WM_CLIPBOARDUPDATE = 0x031D;
+    const int MaxItems = 15;
+    // las imagenes pesan, solo se guardan las ultimas
+    const int MaxImages = 4;
+    static readonly IntPtr HWND_MESSAGE = new(-3);
+
+    public static ObservableCollection<ClipItem> Items { get; } = new();
+
+    HwndSource? _sink;
+    // para no volver a registrar lo que Delos mismo pone
+    static bool _writing;
+
+    public ClipboardHistoryConnector(ActivityStore store) : base(store) { }
+
+    protected override void Start()
+    {
+        _sink = new HwndSource(new HwndSourceParameters("DelosClipboardHistory") { ParentWindow = HWND_MESSAGE });
+        _sink.AddHook(WndProc);
+        AddClipboardFormatListener(_sink.Handle);
+    }
+
+    protected override void Stop()
+    {
+        if (_sink != null)
+        {
+            RemoveClipboardFormatListener(_sink.Handle);
+            _sink.RemoveHook(WndProc);
+            _sink.Dispose();
+            _sink = null;
+        }
+        Items.Clear();
+    }
+
+    IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_CLIPBOARDUPDATE && !_writing)
+            Application.Current?.Dispatcher.BeginInvoke(new Action(Capture), System.Windows.Threading.DispatcherPriority.Background);
+        return IntPtr.Zero;
+    }
+
+    void Capture()
+    {
+        if (!Running) return;
+        IDataObject? data = null;
+        for (var i = 0; i < 3 && data is null; i++)
+        {
+            try { data = Clipboard.GetDataObject(); }
+            catch { Thread.Sleep(60); }
+        }
+        if (data is null || IsPrivate(data)) return;
+
+        try
+        {
+            if (data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files)
+                Add(ClipItem.FromFiles(files));
+            else if (data.GetDataPresent(DataFormats.UnicodeText) && data.GetData(DataFormats.UnicodeText) is string text && !string.IsNullOrWhiteSpace(text))
+                Add(ClipItem.FromText(text));
+            else if (data.GetDataPresent(DataFormats.Bitmap) && Clipboard.GetImage() is { } img)
+                Add(ClipItem.FromImage(img));
+        }
+        catch { }
+    }
+
+    // los gestores de contraseñas marcan lo que copian para que nadie lo guarde
+    static bool IsPrivate(IDataObject data)
+    {
+        try
+        {
+            var formats = data.GetFormats(false);
+            if (formats.Contains("ExcludeClipboardContentFromMonitorProcessing") || formats.Contains("Clipboard Viewer Ignore"))
+                return true;
+            if (formats.Contains("CanIncludeInClipboardHistory") && data.GetData("CanIncludeInClipboardHistory") is MemoryStream ms)
+            {
+                var b = ms.ToArray();
+                return b.Length >= 4 && BitConverter.ToInt32(b, 0) == 0;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    static void Add(ClipItem item)
+    {
+        // si ya estaba, sube al primer lugar
+        var same = Items.FirstOrDefault(i => i.SameAs(item));
+        if (same != null) Items.Remove(same);
+        Items.Insert(0, item);
+
+        while (Items.Count > MaxItems) Items.RemoveAt(Items.Count - 1);
+        foreach (var old in Items.Where(i => i.Image != null).Skip(MaxImages).ToList()) Items.Remove(old);
+    }
+
+    // vuelve a poner el elemento en el portapapeles; paste = ademas lo pega en la app activa
+    public static void Use(ClipItem item, bool paste)
+    {
+        _writing = true;
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                try
+                {
+                    if (item.Files != null)
+                    {
+                        var list = new System.Collections.Specialized.StringCollection();
+                        list.AddRange(item.Files);
+                        Clipboard.SetFileDropList(list);
+                    }
+                    else if (item.Image != null) Clipboard.SetImage(item.Image);
+                    else Clipboard.SetText(item.Text ?? "");
+                    break;
+                }
+                catch { Thread.Sleep(60); }
+            }
+        }
+        finally
+        {
+            // el aviso del portapapeles llega despues; se suelta la bandera en la siguiente vuelta
+            Application.Current?.Dispatcher.BeginInvoke(() => _writing = false, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        Items.Remove(item);
+        Items.Insert(0, item);
+
+        if (paste) SendCtrlV();
+    }
+
+    public static void Clear() => Items.Clear();
+
+    // la isla no roba el foco, asi que Ctrl+V cae en la app donde estabas
+    static void SendCtrlV()
+    {
+        const byte VK_CONTROL = 0x11, VK_V = 0x56;
+        const uint KEYUP = 2;
+        keybd_event(VK_CONTROL, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_V, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_V, 0, KEYUP, UIntPtr.Zero);
+        keybd_event(VK_CONTROL, 0, KEYUP, UIntPtr.Zero);
+    }
+
+    [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}
+
+// un elemento del historial: texto, imagen o archivos
+public sealed class ClipItem
+{
+    public string? Text { get; private init; }
+    public BitmapSource? Image { get; private init; }
+    public string[]? Files { get; private init; }
+    public ImageSource? Thumb { get; private init; }
+    public DateTime Time { get; } = DateTime.Now;
+
+    public string Preview { get; private init; } = "";
+    public string Detail { get; private init; } = "";
+    public string Glyph { get; private init; } = "";
+    public bool HasThumb => Thumb != null;
+
+    public static ClipItem FromText(string text)
+    {
+        // una sola linea para la lista
+        var line = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
+        if (line.Length > 120) line = line[..120] + "…";
+        var isLink = Uri.TryCreate(text.Trim(), UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
+        return new ClipItem
+        {
+            Text = text,
+            Preview = line,
+            Detail = $"{(isLink ? "Enlace" : "Texto")} · {DateTime.Now:HH:mm}",
+            Glyph = isLink ? "" : "",
+        };
+    }
+
+    public static ClipItem FromImage(BitmapSource img)
+    {
+        img.Freeze();
+        // miniatura chica para no dibujar la imagen completa en la lista
+        var scale = Math.Min(1, 96.0 / Math.Max(img.PixelWidth, img.PixelHeight));
+        var thumb = new TransformedBitmap(img, new ScaleTransform(scale, scale));
+        thumb.Freeze();
+        return new ClipItem
+        {
+            Image = img,
+            Thumb = thumb,
+            Preview = "Imagen",
+            Detail = $"{img.PixelWidth}×{img.PixelHeight} · {DateTime.Now:HH:mm}",
+            Glyph = "",
+        };
+    }
+
+    public static ClipItem FromFiles(string[] files) => new()
+    {
+        Files = files,
+        Preview = files.Length == 1 ? Path.GetFileName(files[0].TrimEnd('\\')) : $"{files.Length} archivos",
+        Detail = $"{(files.Length == 1 ? Path.GetDirectoryName(files[0]) : Path.GetFileName(files[0]) + "…")} · {DateTime.Now:HH:mm}",
+        Glyph = "",
+    };
+
+    public bool SameAs(ClipItem other)
+    {
+        if (Text != null) return Text == other.Text;
+        if (Files != null) return other.Files != null && Files.SequenceEqual(other.Files);
+        // imagenes: mismo tamaño y mismos primeros pixeles
+        return Image != null && other.Image != null && Image.PixelWidth == other.Image.PixelWidth
+            && Image.PixelHeight == other.Image.PixelHeight && Pixels(Image).SequenceEqual(Pixels(other.Image));
+    }
+
+    static byte[] Pixels(BitmapSource b)
+    {
+        var stride = (b.PixelWidth * b.Format.BitsPerPixel + 7) / 8;
+        var rows = Math.Min(8, b.PixelHeight);
+        var buf = new byte[stride * rows];
+        try { b.CopyPixels(new Int32Rect(0, 0, b.PixelWidth, rows), buf, stride, 0); } catch { }
+        return buf;
+    }
+}

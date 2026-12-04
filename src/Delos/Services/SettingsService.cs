@@ -22,6 +22,16 @@ public sealed class UserSettings
     public bool BatteryConnector { get; set; } = true;
     public bool NetworkConnector { get; set; } = true;
     public bool ScreenshotConnector { get; set; } = true;
+    public bool ClipboardConnector { get; set; } = true;
+    public bool CapsLockConnector { get; set; } = true;
+    public bool PerformanceConnector { get; set; } = true;
+    public bool WeatherConnector { get; set; } = true;
+
+    // ciudad del clima; vacia = ubicacion de Windows
+    public string? WeatherCity { get; set; }
+
+    // barritas que se mueven con la musica
+    public bool Visualizer { get; set; } = true;
 
     // enlace publicado del calendario (.ics); sirve con el Outlook nuevo
     public string? MeetingsIcsUrl { get; set; }
@@ -42,9 +52,10 @@ public static class SettingsService
     // ms que el cursor debe quedarse encima para abrir la isla
     public static int DwellMs => Current.OpenSpeed switch
     {
-        "rapido" => 200,
-        "lento" => 600,
-        _ => 350,
+        // mas lento para que no se abra al pasar de largo
+        "rapido" => 400,
+        "lento" => 1000,
+        _ => 650,
     };
 
     public static void Load()
