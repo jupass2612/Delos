@@ -93,6 +93,9 @@ public sealed class ActivityStore
 
         if (item.LocalHandler is { } local) local(action.Id);
         else ActionInvoked?.Invoke(item, action);
+
+        // al tocar un boton el aviso ya se atendio; si la app quiere seguir mostrando algo, lo vuelve a mandar
+        Remove(item.Id);
     }
 
     public bool Remove(string id) => Remove(id, notify: true);
