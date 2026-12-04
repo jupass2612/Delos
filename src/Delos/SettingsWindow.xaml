@@ -338,6 +338,26 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <TextBlock Text="Silenciar el micrófono" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="M" Style="{StaticResource KeyText}"/></Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <TextBlock Text="Tomar un color de la pantalla" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
+                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="C" Style="{StaticResource KeyText}"/></Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
                         <Grid>
                             <TextBlock Text="Abrir Ajustes" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
@@ -497,6 +517,88 @@
                             <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveCity_Click"/>
                         </Grid>
                         <TextBlock x:Name="CityStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Micrófono" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Ctrl+Alt+M lo silencia en todo Windows; en juntas, barritas con tu voz" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="MicToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Micrófono" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Windows Update" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Aviso cuando hay que reiniciar, con opción de posponer" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="UpdateRebootToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Windows Update" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Servidores" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Avisa si alguno deja de responder y cuando vuelve" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ServersToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Servidores" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="0,4,0,12">
+                        <TextBlock Text="Servidores a revisar" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Separados por coma. Con :puerto prueba ese puerto, para los que no responden ping (SQROMX-IMESBE02:22)" Style="{StaticResource RowDesc}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ServersBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Servidores a revisar"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveServers_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="ServersStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="GitHub Actions" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Progreso de builds y releases y aviso si fallan" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="GitHubToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="GitHub Actions" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="0,4,0,12">
+                        <TextBlock Text="Repositorios" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="owner/repo separados por coma (jupass2612/Delos, jupass2612/cronos)" Style="{StaticResource RowDesc}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ReposBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Repositorios"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveRepos_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="ReposStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,4,0,12">
+                        <TextBlock Text="Token de GitHub (opcional)" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Para repos privados y ver los pasos del build. Solo lectura de Actions; se guarda cifrado" Style="{StaticResource RowDesc}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <PasswordBox x:Name="TokenBox" Height="40" Padding="10,0" VerticalContentAlignment="Center" FontSize="13"
+                                         Background="{DynamicResource Surface2}" Foreground="{DynamicResource TextPrimary}"
+                                         BorderBrush="{DynamicResource SecondaryBorder}" BorderThickness="1"
+                                         AutomationProperties.Name="Token de GitHub"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveToken_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="TokenStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
                     </StackPanel>
                     <Border Style="{StaticResource Row}">
                         <Grid>

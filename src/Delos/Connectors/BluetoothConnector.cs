@@ -53,9 +53,10 @@ public sealed class BluetoothConnector : Connector
         _devices[u.Id] = (dev.Name, now);
         if (!_ready || now == dev.Connected) return;
 
+        var id = $"bt-{u.Id.GetHashCode():X}";
         Store.UpsertLocal(new ActivityRequest
         {
-            Id = $"bt-{u.Id.GetHashCode():X}",
+            Id = id,
             Title = dev.Name,
             Subtitle = now ? "Conectado" : "Se desconectó",
             Glyph = "E702",
@@ -63,5 +64,59 @@ public sealed class BluetoothConnector : Connector
             Kind = ActivityKinds.Info,
             Ttl = 5,
         }, null);
+
+        if (now) _ = ShowBatteryAsync(u.Id, id, dev.Name);
+    }
+
+    // los audifonos mandan la bateria unos segundos despues de conectarse
+    async Task ShowBatteryAsync(string aepId, string id, string name)
+    {
+        int? level = null;
+        foreach (var wait in new[] { 2, 4, 8 })
+        {
+            await Task.Delay(TimeSpan.FromSeconds(wait));
+            level = await BatteryAsync(aepId);
+            if (level != null || !Running) break;
+        }
+        if (level is not { } pct || !Running) return;
+
+        var low = pct <= 15;
+        Store.UpsertLocal(new ActivityRequest
+        {
+            Id = id,
+            Title = name,
+            Subtitle = low ? $"Batería baja · {pct} %" : $"Conectado · {pct} %",
+            Progress = pct / 100.0,
+            Glyph = "E702",
+            Source = "delos.bluetooth",
+            Kind = low ? ActivityKinds.Overdue : ActivityKinds.Info,
+            Ttl = low ? 10 : 5,
+        }, null);
+    }
+
+    // la bateria la publica el dispositivo PnP del mismo contenedor, no el endpoint
+    const string BatteryKey = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
+    const string ContainerKey = "System.Devices.Aep.ContainerId";
+
+    static async Task<int?> BatteryAsync(string aepId)
+    {
+        try
+        {
+            var aep = await DeviceInformation.CreateFromIdAsync(aepId, new[] { ContainerKey }, DeviceInformationKind.AssociationEndpoint);
+            if (!aep.Properties.TryGetValue(ContainerKey, out var c) || c is not Guid container) return null;
+
+            var devices = await DeviceInformation.FindAllAsync(
+                $"System.Devices.ContainerId:=\"{{{container}}}\"", new[] { BatteryKey }, DeviceInformationKind.Device);
+            foreach (var d in devices)
+            {
+                if (d.Properties.TryGetValue(BatteryKey, out var v) && v is byte or int or uint or ushort)
+                {
+                    var pct = System.Convert.ToInt32(v);
+                    if (pct is > 0 and <= 100) return pct;
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 }

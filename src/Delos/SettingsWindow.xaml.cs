@@ -85,6 +85,13 @@ public partial class SettingsWindow : Window
         WeatherToggle.IsChecked = s.WeatherConnector;
         VisualizerToggle.IsChecked = s.Visualizer;
         CityBox.Text = s.WeatherCity ?? "";
+        MicToggle.IsChecked = s.MicConnector;
+        UpdateRebootToggle.IsChecked = s.WindowsUpdateConnector;
+        ServersToggle.IsChecked = s.ServersConnector;
+        GitHubToggle.IsChecked = s.GitHubConnector;
+        ServersBox.Text = s.Servers ?? "";
+        ReposBox.Text = s.GitHubRepos ?? "";
+        TokenStatus.Text = string.IsNullOrEmpty(s.GitHubTokenProtected) ? "Sin token: solo repos públicos." : "Token guardado. Para quitarlo, guarda la caja vacía.";
         IcsBox.Text = s.MeetingsIcsUrl ?? "";
         foreach (RadioButton opt in ScreenOptions.Children)
             opt.IsChecked = (string)opt.Tag == s.Screen;
@@ -229,10 +236,44 @@ public partial class SettingsWindow : Window
         s.CapsLockConnector = CapsToggle.IsChecked == true;
         s.PerformanceConnector = PerformanceToggle.IsChecked == true;
         s.WeatherConnector = WeatherToggle.IsChecked == true;
+        s.MicConnector = MicToggle.IsChecked == true;
+        s.WindowsUpdateConnector = UpdateRebootToggle.IsChecked == true;
+        s.ServersConnector = ServersToggle.IsChecked == true;
+        s.GitHubConnector = GitHubToggle.IsChecked == true;
     });
 
     void VisualizerToggle_Click(object sender, RoutedEventArgs e) =>
         SettingsService.Update(s => s.Visualizer = VisualizerToggle.IsChecked == true);
+
+    void SaveServers_Click(object sender, RoutedEventArgs e)
+    {
+        var list = Connectors.ServersConnector.Parse(ServersBox.Text);
+        SettingsService.Update(s => s.Servers = list.Length == 0 ? null : string.Join(", ", list));
+        ServersBox.Text = SettingsService.Current.Servers ?? "";
+        ServersStatus.Text = list.Length == 0 ? "Sin servidores." : $"Revisando {list.Length} cada 30 s. Avisa tras dos fallas seguidas.";
+    }
+
+    async void SaveRepos_Click(object sender, RoutedEventArgs e)
+    {
+        var list = Connectors.ServersConnector.Parse(ReposBox.Text).Where(r => r.Contains('/')).ToArray();
+        SettingsService.Update(s => s.GitHubRepos = list.Length == 0 ? null : string.Join(", ", list));
+        ReposBox.Text = SettingsService.Current.GitHubRepos ?? "";
+        if (list.Length == 0)
+        {
+            ReposStatus.Text = "Sin repositorios.";
+            return;
+        }
+        ReposStatus.Text = "Guardado. Se revisa cada 45 s…";
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        ReposStatus.Text = Connectors.GitHubConnector.LastError ?? $"Siguiendo {list.Length} repositorio(s).";
+    }
+
+    void SaveToken_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsService.GitHubToken = TokenBox.Password;
+        TokenBox.Clear();
+        TokenStatus.Text = SettingsService.GitHubToken is null ? "Token quitado: solo repos públicos." : "Token guardado (cifrado con tu cuenta de Windows).";
+    }
 
     async void SaveCity_Click(object sender, RoutedEventArgs e)
     {

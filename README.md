@@ -65,7 +65,7 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Conector | Qué muestra | De dónde lo saca |
 |---|---|---|
 | Descargas | Progreso y "Descarga lista" con *Abrir* / *Mostrar* | Archivos `.crdownload` / `.part` en tu carpeta Descargas |
-| Bluetooth | Dispositivo conectado o desconectado | Dispositivos Bluetooth emparejados |
+| Bluetooth | Dispositivo conectado o desconectado, con la batería de los audífonos si la reportan | Dispositivos Bluetooth emparejados |
 | Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
 | Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | El enlace `.ics` publicado de tu calendario (sirve con el Outlook nuevo) o el Outlook clásico abierto |
 | Volumen y brillo | Barra con el nivel por 2 s (además del aviso de Windows) | Core Audio del dispositivo de salida y el evento de brillo de la pantalla de la laptop |
@@ -76,12 +76,22 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Bloq Mayús | Aviso al cambiarlo y una marca ⇪ en la isla mientras está prendido | Un hook de teclado de Windows |
 | Rendimiento | CPU, RAM y temperatura arriba a la derecha de la isla abierta; aviso con la app culpable si algo pasa 30 s al 95 % | Windows (la temperatura sale de las zonas térmicas; no todas las PC la reportan) |
 | Clima | Temperatura en la isla y *Va a llover* si viene lluvia en las próximas 2 horas | Open-Meteo, con la ciudad de Ajustes o la ubicación de Windows |
+| Micrófono | `Ctrl+Alt+M` silencia todos los micrófonos (punto rojo mientras está apagado); en juntas, barritas con tu voz | Core Audio de Windows; se entera si lo silencias desde Teams |
+| Windows Update | *Windows necesita reiniciar* con *En 4 horas* y *Elegir hora* | El registro de Windows Update |
+| Servidores | *X no responde* tras dos fallas seguidas y *X volvió* | Ping cada 30 s, o `host:puerto` para probar un puerto |
+| GitHub Actions | Builds y releases corriendo (con pasos si hay token), *Terminó bien* o *Falló* con *Ver en GitHub* | API de GitHub con ETag; el token se guarda cifrado con tu cuenta de Windows |
 
 Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios compartidos → *Publicar un calendario*, copia el enlace ICS y pégalo en *Ajustes → Conectores*. Si Cronos manda la misma junta, la isla la junta en una sola.
 
+## Más atajos
+
+- `Ctrl+Alt+M`: silenciar o activar el micrófono.
+- `Ctrl+Alt+C`: tomar un color de cualquier parte de la pantalla; la isla enseña el color mientras mueves el cursor, clic lo copia en HEX (Esc cancela).
+
 ## Pestañas de la isla abierta
 
-- **Inicio**: música y actividades.
+- **Inicio**: calculadora, música y actividades. La calculadora entiende `125*1.16`, `16% de 125`, `100 - 15%`, `3 h 20 min en minutos`, `5 km en millas`, `30 c en f`; Enter copia el resultado.
+- El botón de bocina junto a las pestañas cambia la salida de audio (bocinas, audífonos, monitor).
 - **Bandeja**: arrastra archivos a la isla y se quedan ahí (Delos guarda la ruta, no copia el archivo). Luego los arrastras a una carpeta, un correo o un chat; clic abre el archivo. *Arrastrar los N* se lleva todos de una vez.
 - **Portapapeles**: historial; clic pega en la app donde estabas, el botón de copiar solo lo copia.
 

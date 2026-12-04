@@ -26,6 +26,19 @@ public sealed class UserSettings
     public bool CapsLockConnector { get; set; } = true;
     public bool PerformanceConnector { get; set; } = true;
     public bool WeatherConnector { get; set; } = true;
+    public bool MicConnector { get; set; } = true;
+    public bool ServersConnector { get; set; } = true;
+    public bool GitHubConnector { get; set; } = true;
+    public bool WindowsUpdateConnector { get; set; } = true;
+
+    // hosts separados por coma; host:puerto prueba ese puerto en lugar de ping
+    public string? Servers { get; set; }
+
+    // owner/repo separados por coma
+    public string? GitHubRepos { get; set; }
+
+    // token cifrado con la cuenta de Windows (DPAPI); nunca en texto plano
+    public string? GitHubTokenProtected { get; set; }
 
     // ciudad del clima; vacia = ubicacion de Windows
     public string? WeatherCity { get; set; }
@@ -76,6 +89,31 @@ public static class SettingsService
         {
             // config rota, se usan los defaults
             Current = new();
+        }
+    }
+
+    // solo esta cuenta de Windows en esta PC puede leerlo
+    public static string? GitHubToken
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Current.GitHubTokenProtected)) return null;
+            try
+            {
+                var raw = System.Security.Cryptography.ProtectedData.Unprotect(
+                    Convert.FromBase64String(Current.GitHubTokenProtected), null,
+                    System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                return System.Text.Encoding.UTF8.GetString(raw);
+            }
+            catch { return null; }
+        }
+        set
+        {
+            var protectedText = string.IsNullOrWhiteSpace(value) ? null : Convert.ToBase64String(
+                System.Security.Cryptography.ProtectedData.Protect(
+                    System.Text.Encoding.UTF8.GetBytes(value.Trim()), null,
+                    System.Security.Cryptography.DataProtectionScope.CurrentUser));
+            Update(s => s.GitHubTokenProtected = protectedText);
         }
     }
 

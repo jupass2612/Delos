@@ -40,6 +40,8 @@
     <!-- volumen (Core Audio) y brillo (WMI) -->
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <!-- cifrar el token de GitHub -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

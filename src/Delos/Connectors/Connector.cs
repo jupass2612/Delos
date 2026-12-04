@@ -60,6 +60,10 @@ public sealed class ConnectorManager : IDisposable
             (new CapsLockConnector(store), s => s.CapsLockConnector),
             (new PerformanceConnector(store), s => s.PerformanceConnector),
             (new WeatherConnector(store), s => s.WeatherConnector),
+            (new MicConnector(store), s => s.MicConnector),
+            (new ServersConnector(store), s => s.ServersConnector),
+            (new GitHubConnector(store), s => s.GitHubConnector),
+            (new WindowsUpdateConnector(store), s => s.WindowsUpdateConnector),
         };
         SettingsService.Changed += Apply;
         Apply();

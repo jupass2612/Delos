@@ -26,6 +26,8 @@ public partial class IslandWindow : Window
     const int HotkeyToggleExpand = 1;
     const int HotkeyToggleHidden = 2;
     const int HotkeySettings = 3;
+    const int HotkeyMic = 4;
+    const int HotkeyColor = 5;
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
@@ -79,6 +81,11 @@ public partial class IslandWindow : Window
     ShelfItem? _pressedTile;
     bool _pressedAll;
 
+    // calculadora: mientras escribes la isla si toma el teclado
+    bool _keyboardOn;
+    IntPtr _prevForeground;
+    readonly ColorPicker _picker;
+
     // se guarda la referencia para que el GC no se lleve el callback
     WinEventProc? _foregroundProc;
     IntPtr _foregroundHook;
@@ -102,6 +109,9 @@ public partial class IslandWindow : Window
         ShelfService.Items.CollectionChanged += (_, _) => RefreshExtras();
         ClipboardHistoryConnector.Items.CollectionChanged += (_, _) => RefreshExtras();
         CapsLockConnector.Changed += RefreshExtras;
+        MicConnector.Changed += RefreshExtras;
+        _picker = new ColorPicker(_store);
+        Deactivated += (_, _) => DisableKeyboard();
         WeatherConnector.Changed += RefreshExtras;
         SystemMonitor.Sampled += RefreshStats;
         _vizTimer.Tick += VizTick;
@@ -160,6 +170,8 @@ public partial class IslandWindow : Window
         RegisterHotKey(_hwnd, HotkeyToggleExpand, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE);
         RegisterHotKey(_hwnd, HotkeyToggleHidden, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_D);
         RegisterHotKey(_hwnd, HotkeySettings, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_OEM_COMMA);
+        RegisterHotKey(_hwnd, HotkeyMic, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_M);
+        RegisterHotKey(_hwnd, HotkeyColor, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_C);
 
         // cada que cambia la ventana activa revisamos si hay pantalla completa
         _foregroundProc = (_, _, _, _, _, _, _) => OnForegroundChanged();
@@ -187,6 +199,14 @@ public partial class IslandWindow : Window
                 ToggleHidden();
                 handled = true;
                 break;
+            case HotkeyMic:
+                MicConnector.Toggle();
+                handled = true;
+                break;
+            case HotkeyColor:
+                _picker.Start();
+                handled = true;
+                break;
         }
         return IntPtr.Zero;
     }
@@ -199,6 +219,8 @@ public partial class IslandWindow : Window
         UnregisterHotKey(_hwnd, HotkeyToggleExpand);
         UnregisterHotKey(_hwnd, HotkeyToggleHidden);
         UnregisterHotKey(_hwnd, HotkeySettings);
+        UnregisterHotKey(_hwnd, HotkeyMic);
+        UnregisterHotKey(_hwnd, HotkeyColor);
         _vizTimer.Stop();
         _meter.Dispose();
     }
@@ -362,7 +384,7 @@ public partial class IslandWindow : Window
         }
 
         var now = DateTime.UtcNow;
-        if (CursorOverPill() || Pill.ContextMenu?.IsOpen == true || _dragOver || _draggingOut)
+        if (CursorOverPill() || Pill.ContextMenu?.IsOpen == true || _dragOver || _draggingOut || _keyboardOn)
         {
             if (now > _lastOverPill) _lastOverPill = now;
             return;
@@ -432,7 +454,11 @@ public partial class IslandWindow : Window
                 break;
         }
 
-        if (next != IslandState.Expanded) ResetTab();
+        if (next != IslandState.Expanded)
+        {
+            ResetTab();
+            DisableKeyboard();
+        }
         UpdateViz();
     }
 
@@ -576,6 +602,14 @@ public partial class IslandWindow : Window
         IdleCaps.Visibility = caps;
         ActCaps.Visibility = caps;
 
+        // micro silenciado
+        var muted = MicConnector.IsMuted ? Visibility.Visible : Visibility.Collapsed;
+        IdleMic.Visibility = muted;
+        ActMic.Visibility = muted;
+        MicMenu.Header = MicConnector.IsMuted ? "Activar micrófono" : "Silenciar micrófono";
+        MicMenu.IsEnabled = SettingsService.Current.MicConnector;
+        UpdateViz();
+
         // bandeja
         var files = ShelfService.Items.Count;
         IdleShelf.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -622,11 +656,20 @@ public partial class IslandWindow : Window
 
     // ---------- barritas de la musica ----------
 
+    // musica: lo que suena; juntas: tu voz cuando una app usa el micro
+    bool _vizMic;
+
     void UpdateViz()
     {
-        var show = _state == IslandState.Activity && _store.Top is null
-                   && _media.HasSession && _media.IsPlaying && SettingsService.Current.Visualizer;
+        var top = _store.Top;
+        var mic = _state == IslandState.Activity && top?.Id == "privacy-mic" && SettingsService.Current.MicConnector;
+        var music = _state == IslandState.Activity && top is null
+                    && _media.HasSession && _media.IsPlaying && SettingsService.Current.Visualizer;
+        _vizMic = mic;
+        var show = mic || music;
         VizBars.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        foreach (Rectangle r in VizBars.Children)
+            r.SetResourceReference(Shape.FillProperty, mic && MicConnector.IsMuted ? "Danger" : "Accent");
         if (show && !_vizTimer.IsEnabled) _vizTimer.Start();
         else if (!show && _vizTimer.IsEnabled) _vizTimer.Stop();
     }
@@ -634,7 +677,8 @@ public partial class IslandWindow : Window
     // un solo nivel (el pico) repartido en 4 barras con algo de movimiento propio
     void VizTick(object? sender, EventArgs e)
     {
-        var peak = Math.Min(1, _meter.Peak() * 1.6);
+        var raw = _vizMic ? (MicConnector.IsMuted ? 0 : MicConnector.Peak() * 2.2) : _meter.Peak() * 1.6;
+        var peak = Math.Min(1, raw);
         var t = Environment.TickCount64 / 1000.0;
         for (var i = 0; i < _bars.Length; i++)
         {
@@ -645,6 +689,103 @@ public partial class IslandWindow : Window
             ((Rectangle)VizBars.Children[i]).Height = 3 + _bars[i] * 13;
         }
     }
+
+    // ---------- calculadora ----------
+
+    // la isla normalmente no toma el foco; para escribir si hace falta
+    void CalcBox_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        EnableKeyboard();
+        CalcBox.Focus();
+        // clic en el borde o el icono: el cursor al final
+        if (!IsInside(e.OriginalSource as DependencyObject, CalcBox))
+        {
+            CalcBox.CaretIndex = CalcBox.Text.Length;
+            e.Handled = true;
+        }
+    }
+
+    void EnableKeyboard()
+    {
+        if (_keyboardOn || _hwnd == IntPtr.Zero) return;
+        _keyboardOn = true;
+        var fg = GetForegroundWindow();
+        if (fg != _hwnd) _prevForeground = fg;
+        var ex = GetWindowLong(_hwnd, GWL_EXSTYLE);
+        SetWindowLong(_hwnd, GWL_EXSTYLE, ex & ~WS_EX_NOACTIVATE);
+        Activate();
+    }
+
+    // regresa el foco a la app donde estabas
+    void DisableKeyboard()
+    {
+        if (!_keyboardOn || _hwnd == IntPtr.Zero) return;
+        _keyboardOn = false;
+        var ex = GetWindowLong(_hwnd, GWL_EXSTYLE);
+        SetWindowLong(_hwnd, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE);
+        Keyboard.ClearFocus();
+        if (IsActive && _prevForeground != IntPtr.Zero) SetForegroundWindow(_prevForeground);
+        _lastOverPill = DateTime.UtcNow;
+    }
+
+    void CalcBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        CalcHint.Visibility = CalcBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var r = QuickCalc.Evaluate(CalcBox.Text);
+        CalcResult.Text = r is null ? "" : "= " + r;
+    }
+
+    void CalcBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            CalcBox.Clear();
+            e.Handled = true;
+            SetState(ResolveCompactState());
+        }
+        else if (e.Key == Key.Enter && QuickCalc.Evaluate(CalcBox.Text) is { } r)
+        {
+            // Enter copia el resultado (sin unidades si es un numero)
+            var value = r.Split(' ')[0];
+            var text = double.TryParse(value.Replace(",", ""), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out _) && !r.Contains(' ') ? value.Replace(",", "") : r;
+            try { Clipboard.SetText(text); } catch { }
+            CalcResult.Text = "Copiado ✓";
+            e.Handled = true;
+        }
+    }
+
+    // ---------- salida de audio ----------
+
+    void AudioBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = AudioBtn, Placement = PlacementMode.Bottom };
+        var outputs = AudioOutputs.List();
+        if (outputs.Count == 0) menu.Items.Add(new MenuItem { Header = "Sin salidas de audio", IsEnabled = false });
+        foreach (var o in outputs)
+        {
+            var item = new MenuItem { Header = o.Name, IsChecked = o.IsDefault };
+            item.Click += (_, _) =>
+            {
+                if (!AudioOutputs.SetDefault(o.Id)) return;
+                _store.UpsertLocal(new Models.ActivityRequest
+                {
+                    Id = "delos-salida",
+                    Title = "Sonido en",
+                    Subtitle = o.Name,
+                    Glyph = "E7F5",
+                    Source = "delos.audio",
+                    Kind = Models.ActivityKinds.Osd,
+                    Ttl = 3,
+                }, null);
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    void MicMenu_Click(object sender, RoutedEventArgs e) => MicConnector.Toggle();
+    void ColorMenu_Click(object sender, RoutedEventArgs e) => _picker.Start();
 
     // ---------- bandeja: soltar archivos en la isla ----------
 
@@ -757,6 +898,16 @@ public partial class IslandWindow : Window
         }
     }
 
+    static bool IsInside(DependencyObject? d, DependencyObject target)
+    {
+        while (d != null)
+        {
+            if (ReferenceEquals(d, target)) return true;
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
     static bool IsInsideButton(DependencyObject? d)
     {
         while (d != null)
@@ -780,8 +931,15 @@ public partial class IslandWindow : Window
     {
         if (sender is not FrameworkElement { DataContext: ClipItem item }) return;
         // se cierra primero para que el pegado caiga en tu app
+        var hadKeyboard = _keyboardOn;
         SetState(ResolveCompactState());
-        ClipboardHistoryConnector.Use(item, paste: true);
+        if (!hadKeyboard) ClipboardHistoryConnector.Use(item, paste: true);
+        // si la isla tenia el foco hay que esperar a que tu app lo recupere
+        else Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(120);
+            ClipboardHistoryConnector.Use(item, paste: true);
+        });
     }
 
     void ClipCopy_Click(object sender, RoutedEventArgs e)
