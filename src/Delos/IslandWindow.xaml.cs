@@ -446,9 +446,9 @@ public partial class IslandWindow : Window
         // vista compacta: manda la actividad mas reciente, si no la musica
         if (top is not null)
         {
-            SetArt(ActArt, null);
+            SetArt(ActArt, top.Art);
             ActGlyph.Text = top.GlyphText;
-            ActGlyph.Visibility = Visibility.Visible;
+            ActGlyph.Visibility = top.HasArt ? Visibility.Collapsed : Visibility.Visible;
             ActTitle.Text = top.Title;
             ActSubtitle.Text = top.Subtitle ?? "";
             ActProgress.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;

@@ -75,6 +75,10 @@ public partial class SettingsWindow : Window
         BluetoothToggle.IsChecked = s.BluetoothConnector;
         PrivacyToggle.IsChecked = s.PrivacyConnector;
         MeetingsToggle.IsChecked = s.MeetingsConnector;
+        OsdToggle.IsChecked = s.OsdConnector;
+        BatteryToggle.IsChecked = s.BatteryConnector;
+        NetworkToggle.IsChecked = s.NetworkConnector;
+        ScreenshotToggle.IsChecked = s.ScreenshotConnector;
         IcsBox.Text = s.MeetingsIcsUrl ?? "";
         foreach (RadioButton opt in ScreenOptions.Children)
             opt.IsChecked = (string)opt.Tag == s.Screen;
@@ -211,6 +215,10 @@ public partial class SettingsWindow : Window
         s.BluetoothConnector = BluetoothToggle.IsChecked == true;
         s.PrivacyConnector = PrivacyToggle.IsChecked == true;
         s.MeetingsConnector = MeetingsToggle.IsChecked == true;
+        s.OsdConnector = OsdToggle.IsChecked == true;
+        s.BatteryConnector = BatteryToggle.IsChecked == true;
+        s.NetworkConnector = NetworkToggle.IsChecked == true;
+        s.ScreenshotConnector = ScreenshotToggle.IsChecked == true;
     });
 
     async void SaveIcs_Click(object sender, RoutedEventArgs e)

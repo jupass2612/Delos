@@ -52,6 +52,10 @@ public sealed class ConnectorManager : IDisposable
             (new BluetoothConnector(store), s => s.BluetoothConnector),
             (new PrivacyConnector(store), s => s.PrivacyConnector),
             (new MeetingsConnector(store), s => s.MeetingsConnector),
+            (new OsdConnector(store), s => s.OsdConnector),
+            (new BatteryConnector(store), s => s.BatteryConnector),
+            (new NetworkConnector(store), s => s.NetworkConnector),
+            (new ScreenshotConnector(store), s => s.ScreenshotConnector),
         };
         SettingsService.Changed += Apply;
         Apply();

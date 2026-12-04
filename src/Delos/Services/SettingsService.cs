@@ -18,6 +18,10 @@ public sealed class UserSettings
     public bool BluetoothConnector { get; set; } = true;
     public bool PrivacyConnector { get; set; } = true;
     public bool MeetingsConnector { get; set; } = true;
+    public bool OsdConnector { get; set; } = true;
+    public bool BatteryConnector { get; set; } = true;
+    public bool NetworkConnector { get; set; } = true;
+    public bool ScreenshotConnector { get; set; } = true;
 
     // enlace publicado del calendario (.ics); sirve con el Outlook nuevo
     public string? MeetingsIcsUrl { get; set; }

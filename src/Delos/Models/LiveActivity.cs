@@ -6,6 +6,7 @@ namespace Delos.Models;
 // tipo de actividad; define la prioridad en la isla
 public static class ActivityKinds
 {
+    public const string Osd = "osd";
     public const string Meeting = "meeting";
     public const string Overdue = "overdue";
     public const string Privacy = "privacy";
@@ -15,6 +16,8 @@ public static class ActivityKinds
     // mayor numero = mas importante
     public static int Priority(string? kind) => kind switch
     {
+        // volumen y brillo: se ven al instante y duran 2 s
+        Osd => 60,
         Meeting => 50,
         Overdue => 40,
         Privacy => 30,
@@ -45,6 +48,10 @@ public sealed class ActivityRequest
     public string? Kind { get; set; }
     public List<ActivityAction>? Actions { get; set; }
     public int? Ttl { get; set; }
+
+    // miniatura; solo desde los conectores internos, nunca por la API
+    [System.Text.Json.Serialization.JsonIgnore]
+    public System.Windows.Media.ImageSource? Art { get; set; }
 }
 
 public sealed record ActivityDto(
@@ -76,6 +83,15 @@ public sealed class LiveActivity : INotifyPropertyChanged
     public required string Id { get; init; }
     public string? Source { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    // miniatura (capturas); solo la ponen los conectores internos
+    System.Windows.Media.ImageSource? _art;
+    public System.Windows.Media.ImageSource? Art
+    {
+        get => _art;
+        set { _art = value; On(); On(nameof(HasArt)); }
+    }
+    public bool HasArt => _art is not null;
 
     // sube con cada actualizacion (para saber si un boton la volvio a mandar)
     public int Revision { get; set; }

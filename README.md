@@ -68,6 +68,10 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Bluetooth | Dispositivo conectado o desconectado | Dispositivos Bluetooth emparejados |
 | Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
 | Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | El enlace `.ics` publicado de tu calendario (sirve con el Outlook nuevo) o el Outlook clásico abierto |
+| Volumen y brillo | Barra con el nivel por 2 s (además del aviso de Windows) | Core Audio del dispositivo de salida y el evento de brillo de la pantalla de la laptop |
+| Batería | *Cargando* / *Sin cargador* con el %, y *Batería baja* al 20 % y al 10 % | El estado de energía de Windows (en PC de escritorio no hace nada) |
+| Red y VPN | *Wi-Fi conectado*, *Sin internet* y VPN que entra o sale | El perfil de red de Windows y los adaptadores VPN (AnyConnect, GlobalProtect, Forti, WireGuard…) |
+| Capturas | Miniatura de la captura con *Guardar* (en Imágenes\Screenshots) y *Abrir* | El portapapeles, solo cuando la imagen viene de la herramienta Recortes (`Win+Shift+S`) |
 
 Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios compartidos → *Publicar un calendario*, copia el enlace ICS y pégalo en *Ajustes → Conectores*. Si Cronos manda la misma junta, la isla la junta en una sola.
 
@@ -133,7 +137,7 @@ Hay un demo en `samples\demo-progreso.cmd`.
 
 ### Prioridad
 
-Si hay varias actividades, la isla muestra primero la de más prioridad: `meeting` > `overdue` > `privacy` > `progress` > `info`, y entre iguales la más reciente.
+Si hay varias actividades, la isla muestra primero la de más prioridad: `osd` (volumen/brillo, solo interno) > `meeting` > `overdue` > `privacy` > `progress` > `info`, y entre iguales la más reciente.
 
 ### Botones y eventos
 
