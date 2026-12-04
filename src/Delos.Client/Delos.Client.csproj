@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Delos.Client</RootNamespace>
+    <!-- paquete NuGet para que tus apps manden actividades a la isla -->
+    <PackageId>Delos.Client</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Juan Pablo Solis</Authors>
+    <Description>Cliente para mandar Live Activities a Delos, la isla dinámica para Windows.</Description>
+    <RepositoryUrl>https://github.com/jupass2612/Delos</RepositoryUrl>
+  </PropertyGroup>
+
+</Project>

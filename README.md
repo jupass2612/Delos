@@ -86,6 +86,7 @@ Escucha en `http://localhost:4510`. Solo acepta peticiones locales con `Content-
 | `POST` | `/activities` | Crea o actualiza una actividad |
 | `DELETE` | `/activities/{id}` | Quita una actividad |
 | `DELETE` | `/activities` | Quita todas |
+| `GET` | `/events` | Stream (server-sent events) con los botones que se tocan en la isla |
 | `GET` | `/theme` | Tema actual y los disponibles |
 | `POST` | `/theme` | Cambia el tema: `{"theme":"vivo"}` |
 
@@ -100,6 +101,8 @@ Escucha en `http://localhost:4510`. Solo acepta peticiones locales con `Content-
 | `glyph` | string | Código de Segoe Fluent Icons, ej. `"E7C1"` |
 | `source` | string | Quién la manda, ej. `"Cronos"` |
 | `ttl` | segundos | Se quita sola después de ese tiempo |
+| `kind` | string | `meeting`, `overdue`, `privacy`, `progress` o `info`. Define la prioridad y el color |
+| `actions` | lista | Hasta 3 botones: `[{"id":"done","label":"Completar"}]`. El primero va relleno |
 
 Si una actividad llega a `progress: 1` y no trae `ttl`, se quita sola a los 5 segundos.
 
@@ -113,39 +116,43 @@ curl -X DELETE http://localhost:4510/activities/build
 
 Hay un demo en `samples\demo-progreso.cmd`.
 
-### Desde C#
+### Prioridad
+
+Si hay varias actividades, la isla muestra primero la de más prioridad: `meeting` > `overdue` > `privacy` > `progress` > `info`, y entre iguales la más reciente.
+
+### Botones y eventos
+
+Cuando tocas un botón en la isla, Delos manda un evento por `GET /events` a quien esté escuchando:
+
+```
+event: action
+data: {"activityId":"tarea-12","actionId":"done","label":"Completar","source":"cronos"}
+```
+
+### Desde C# con Delos.Client
+
+`src/Delos.Client` es una librería .NET 8 para tus apps. Si Delos no está abierto, no truena: `PushAsync` solo regresa `false`.
 
 ```csharp
-using var http = new HttpClient();
-await http.PostAsJsonAsync("http://localhost:4510/activities", new
+using Delos.Client;
+
+var delos = new DelosClient("cronos");
+
+await delos.PushAsync(new DelosActivity
 {
-    id = "deploy",
-    title = "Deploy a QA",
-    progress = 0.75,
-    source = "Hermes"
+    Id = $"tarea-{t.Id}",
+    Title = t.Titulo,
+    Subtitle = "en 15 min",
+    Glyph = "E73E",
+    Actions = [new("done", "Completar"), new("snooze", "Posponer 15 min")],
 });
+
+// llega en un hilo de fondo; en WPF pasa por el Dispatcher
+delos.ActionInvoked += (_, e) => Dispatcher.Invoke(() => Atender(e.ActivityId, e.ActionId));
+delos.StartListening();
 ```
 
-## Publicar una versión nueva
-
-Las versiones se publican con [Velopack](https://velopack.io) desde GitHub Actions (`.github/workflows/release.yml`). Solo hay que subir un tag:
-
-```cmd
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-El workflow compila, empaqueta con `vpk`, genera el delta contra la versión anterior y crea el release en GitHub. Las islas instaladas lo detectan solas.
-
-Para empaquetar a mano en tu PC:
-
-```cmd
-dotnet tool install -g vpk --version 1.2.161
-dotnet publish src\Delos -c Release -r win-x64 --self-contained false -o publish -p:Version=0.2.0
-vpk pack -u Delos -v 0.2.0 -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop --icon src\Delos\Assets\Delos.ico --splashImage src\Delos\Assets\splash.png
-```
-
-El instalador queda en la carpeta `Releases`.
+Para usarla en otra solución: agrega una referencia al proyecto, o genera el paquete con `dotnet pack src\Delos.Client -c Release` y agrégalo desde esa carpeta como fuente local de NuGet.
 
 ## Estructura
 

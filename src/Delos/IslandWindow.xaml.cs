@@ -322,7 +322,8 @@ public partial class IslandWindow : Window
         double h = 28 + 2; // margen + borde
         if (hasMedia) h += 64;
         if (hasMedia && n > 0) h += 25;
-        h += n * 48;
+        // filas visibles; las que traen botones miden 40 mas
+        h += _store.Items.Take(n).Sum(a => a.HasActions ? 88 : 48);
         if (!hasMedia && n == 0) h += 36;
         return h;
     }
@@ -376,9 +377,11 @@ public partial class IslandWindow : Window
             ActPercent.Text = top.PercentText;
             ActPercent.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
             ActState.Visibility = Visibility.Collapsed;
+            SetDanger(top.IsDanger);
         }
         else if (playing)
         {
+            SetDanger(false);
             SetArt(ActArt, _media.Art);
             ActGlyph.Text = Glyphs.Music;
             ActGlyph.Visibility = _media.Art is null ? Visibility.Visible : Visibility.Collapsed;
@@ -408,6 +411,21 @@ public partial class IslandWindow : Window
 
         if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
         else SetState(ResolveCompactState());
+    }
+
+    // vencidas y privacidad: chip y subtitulo en rojo
+    void SetDanger(bool danger)
+    {
+        ActChip.SetResourceReference(Border.BackgroundProperty, danger ? "DangerChip" : "IslandChip");
+        ActGlyph.SetResourceReference(TextBlock.ForegroundProperty, danger ? "Danger" : "IconBrush");
+        ActSubtitle.SetResourceReference(TextBlock.ForegroundProperty, danger ? "Danger" : "TextSecondary");
+    }
+
+    // boton de una actividad en la lista
+    void ActivityAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: Models.ActionView av })
+            _store.InvokeAction(av.ActivityId, av.Action.Id);
     }
 
     static void SetArt(Border target, ImageSource? source)

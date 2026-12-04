@@ -10,12 +10,15 @@ public sealed class ActivityStore
     readonly Dispatcher _ui;
     readonly Dictionary<string, DispatcherTimer> _timers = new();
 
+    // ordenadas: mas prioridad primero, y entre iguales la mas reciente
     public ObservableCollection<LiveActivity> Items { get; } = new();
     public event Action? Changed;
 
+    // alguien toco un boton de una actividad que no es de Delos
+    public event Action<LiveActivity, ActivityAction>? ActionInvoked;
+
     public ActivityStore(Dispatcher ui) => _ui = ui;
 
-    // la mas reciente va primero
     public LiveActivity? Top => Items.Count > 0 ? Items[0] : null;
 
     public Task<string?> UpsertAsync(ActivityRequest r) => _ui.InvokeAsync(() => Upsert(r)).Task;
@@ -23,8 +26,18 @@ public sealed class ActivityStore
     public Task ClearAsync() => _ui.InvokeAsync(Clear).Task;
     public Task<List<ActivityDto>> SnapshotAsync() => _ui.InvokeAsync(() => Items.Select(ActivityDto.From).ToList()).Task;
 
+    // para los conectores internos (ya en el hilo de UI); sus botones los atiende local
+    public string? UpsertLocal(ActivityRequest r, Action<string>? local)
+    {
+        var id = Upsert(r);
+        if (id is not null && Items.FirstOrDefault(a => a.Id == id) is { } item) item.LocalHandler = local;
+        return id;
+    }
+
+    public bool Contains(string id) => Items.Any(a => a.Id == id);
+
     // regresa null si es nueva y no trae titulo
-    string? Upsert(ActivityRequest r)
+    public string? Upsert(ActivityRequest r)
     {
         var id = string.IsNullOrWhiteSpace(r.Id) ? Guid.NewGuid().ToString("N")[..8] : r.Id.Trim();
         var item = Items.FirstOrDefault(a => a.Id == id);
@@ -35,11 +48,6 @@ public sealed class ActivityStore
             item = new LiveActivity { Id = id };
             Items.Insert(0, item);
         }
-        else
-        {
-            var idx = Items.IndexOf(item);
-            if (idx > 0) Items.Move(idx, 0);
-        }
 
         // solo se actualiza lo que venga en el request
         if (r.Title is not null) item.Title = r.Title;
@@ -47,7 +55,13 @@ public sealed class ActivityStore
         if (r.Progress is not null) item.Progress = r.Progress;
         if (r.Glyph is not null) item.Glyph = r.Glyph;
         if (r.Source is not null) item.Source = r.Source;
+        if (r.Kind is not null) item.Kind = r.Kind;
+        if (r.Actions is not null)
+            item.Actions = r.Actions.Where(a => !string.IsNullOrWhiteSpace(a.Label)).Take(3)
+                .Select(a => new ActivityAction { Id = string.IsNullOrWhiteSpace(a.Id) ? a.Label : a.Id, Label = a.Label }).ToList();
         item.UpdatedAt = DateTime.Now;
+
+        Reorder(item);
 
         var ttl = r.Ttl ?? (item.Progress >= 1 ? Settings.DoneTtlSeconds : (int?)null);
         SetTtl(id, ttl);
@@ -59,7 +73,29 @@ public sealed class ActivityStore
         return id;
     }
 
-    bool Remove(string id) => Remove(id, notify: true);
+    // la coloca antes de la primera con menos prioridad (o igual, porque es mas nueva)
+    void Reorder(LiveActivity item)
+    {
+        var from = Items.IndexOf(item);
+        var to = 0;
+        while (to < Items.Count && (Items[to] == item || Items[to].Priority > item.Priority)) to++;
+        if (to > from) to--; // ya sin contar su lugar actual
+        to = Math.Clamp(to, 0, Items.Count - 1);
+        if (to != from) Items.Move(from, to);
+    }
+
+    // boton tocado en la isla
+    public void InvokeAction(string activityId, string actionId)
+    {
+        var item = Items.FirstOrDefault(a => a.Id == activityId);
+        var action = item?.Actions.FirstOrDefault(a => a.Id == actionId);
+        if (item is null || action is null) return;
+
+        if (item.LocalHandler is { } local) local(action.Id);
+        else ActionInvoked?.Invoke(item, action);
+    }
+
+    public bool Remove(string id) => Remove(id, notify: true);
 
     bool Remove(string id, bool notify)
     {

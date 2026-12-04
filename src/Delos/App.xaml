@@ -304,6 +304,20 @@
             </Setter>
         </Style>
 
+        <!-- botones chicos para las actividades de la isla -->
+        <Style x:Key="SmallPrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <Style x:Key="SmallSecondaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+
         <!-- cerrar / minimizar de la barra de titulo -->
         <Style x:Key="TitleBarButton" TargetType="Button">
             <Setter Property="Width" Value="32"/>

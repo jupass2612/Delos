@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Delos.Models;
 
 namespace Delos.Services;
@@ -15,10 +16,22 @@ public sealed class ActivityServer : IDisposable
     readonly ActivityStore _store;
     readonly CancellationTokenSource _cts = new();
 
+    // apps escuchando /events
+    readonly List<Channel<string>> _subscribers = new();
+
     public ActivityServer(ActivityStore store, int port)
     {
         _store = store;
         _listener.Prefixes.Add($"http://localhost:{port}/");
+
+        // botones tocados en la isla -> a quien escuche /events
+        _store.ActionInvoked += (item, action) => Publish("action", new
+        {
+            activityId = item.Id,
+            actionId = action.Id,
+            label = action.Label,
+            source = item.Source,
+        });
     }
 
     public void Start()
@@ -58,6 +71,10 @@ public sealed class ActivityServer : IDisposable
             {
                 case ("GET", "health", 1):
                     await WriteAsync(res, 200, new { ok = true, app = "Delos", version = UpdateService.CurrentVersion });
+                    break;
+
+                case ("GET", "events", 1):
+                    await StreamEventsAsync(res);
                     break;
 
                 case ("GET", "activities", 1):
@@ -147,6 +164,54 @@ public sealed class ActivityServer : IDisposable
         // los recursos de WPF solo se tocan en el hilo de UI
         await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => ThemeService.Apply(theme));
         await WriteAsync(res, 200, new { theme = theme.Key });
+    }
+
+    // server-sent events: la conexion queda abierta y se manda un evento por boton
+    async Task StreamEventsAsync(HttpListenerResponse res)
+    {
+        res.StatusCode = 200;
+        res.ContentType = "text/event-stream; charset=utf-8";
+        res.SendChunked = true;
+        res.Headers["Cache-Control"] = "no-cache";
+
+        var channel = Channel.CreateUnbounded<string>();
+        lock (_subscribers) _subscribers.Add(channel);
+        try
+        {
+            await WriteRawAsync(res, ": conectado a Delos\n\n");
+            while (!_cts.IsCancellationRequested)
+            {
+                string msg;
+                using var wait = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                wait.CancelAfter(TimeSpan.FromSeconds(20));
+                try { msg = await channel.Reader.ReadAsync(wait.Token); }
+                catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+                {
+                    // keep-alive para detectar si la app se fue
+                    msg = ": ping\n\n";
+                }
+                await WriteRawAsync(res, msg);
+            }
+        }
+        catch { /* la app cerro la conexion */ }
+        finally
+        {
+            lock (_subscribers) _subscribers.Remove(channel);
+        }
+    }
+
+    public void Publish(string evt, object data)
+    {
+        var msg = $"event: {evt}\ndata: {JsonSerializer.Serialize(data, Json)}\n\n";
+        lock (_subscribers)
+            foreach (var ch in _subscribers) ch.Writer.TryWrite(msg);
+    }
+
+    static async Task WriteRawAsync(HttpListenerResponse res, string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        await res.OutputStream.WriteAsync(bytes);
+        await res.OutputStream.FlushAsync();
     }
 
     static async Task WriteAsync(HttpListenerResponse res, int status, object payload)
