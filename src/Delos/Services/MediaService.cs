@@ -20,6 +20,52 @@ public sealed class MediaService
     public BitmapImage? Art { get; private set; }
     public bool HasSession => _session is not null;
 
+    // la app que reproduce (Spotify.exe, Chrome, SpotifyAB.SpotifyMusic_...!Spotify)
+    public string? SourceApp
+    {
+        get
+        {
+            try { return _session?.SourceAppUserModelId; }
+            catch { return null; }
+        }
+    }
+
+    // trae al frente el reproductor; si no tiene ventana lo abre
+    public void OpenPlayer()
+    {
+        var id = SourceApp;
+        if (string.IsNullOrWhiteSpace(id)) return;
+        try
+        {
+            // apps normales: se busca su ventana por el nombre del proceso
+            var name = System.IO.Path.GetFileNameWithoutExtension(id);
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(name))
+            {
+                var h = p.MainWindowHandle;
+                p.Dispose();
+                if (h == IntPtr.Zero) continue;
+                if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
+                SetForegroundWindow(h);
+                return;
+            }
+
+            // Spotify minimizado a la bandeja no tiene ventana; su enlace lo abre
+            if (name.Equals("Spotify", StringComparison.OrdinalIgnoreCase))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("spotify:") { UseShellExecute = true });
+                return;
+            }
+
+            // apps de la tienda
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{id}") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+
     // ojo: puede dispararse fuera del hilo de UI
     public event Action? Changed;
 

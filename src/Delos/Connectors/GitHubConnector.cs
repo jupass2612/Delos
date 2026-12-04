@@ -143,6 +143,7 @@ public sealed class GitHubConnector : Connector
                 Progress = total > 0 ? (double)done / total : null,
                 Glyph = "E895",
                 Source = "delos.github",
+                Open = url,
                 Kind = ActivityKinds.Progress,
                 Ttl = 0,
             }, null);
@@ -160,6 +161,7 @@ public sealed class GitHubConnector : Connector
             Progress = ok ? 1 : null,
             Glyph = ok ? "E73E" : "E783",
             Source = "delos.github",
+                Open = url,
             Kind = ok ? ActivityKinds.Info : ActivityKinds.Overdue,
             Actions = new() { new() { Id = "open", Label = "Ver en GitHub" } },
             Ttl = ok ? 8 : 0,

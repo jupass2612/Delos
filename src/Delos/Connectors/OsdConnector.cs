@@ -98,6 +98,7 @@ public sealed class OsdConnector : Connector, IMMNotificationClient
             Progress = Math.Clamp(level, 0, 1),
             Glyph = glyph,
             Source = "delos.osd",
+            Open = glyph == "E706" ? "ms-settings:display" : "ms-settings:sound",
             Kind = ActivityKinds.Osd,
             // cada cambio reinicia los 2 s
             Ttl = 2,

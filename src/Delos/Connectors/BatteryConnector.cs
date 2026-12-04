@@ -62,6 +62,7 @@ public sealed class BatteryConnector : Connector
             Progress = pct / 100.0,
             Glyph = plugged ? "EA93" : "E83F",
             Source = "delos.bateria",
+            Open = "ms-settings:batterysaver",
             Kind = ActivityKinds.Osd,
             Ttl = 4,
         }, null);
@@ -83,6 +84,7 @@ public sealed class BatteryConnector : Connector
             Progress = pct / 100.0,
             Glyph = "E850",
             Source = "delos.bateria",
+            Open = "ms-settings:batterysaver",
             Kind = ActivityKinds.Overdue,
             Actions = new() { new() { Id = "ok", Label = "Listo" } },
             Ttl = 0,

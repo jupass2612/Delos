@@ -90,6 +90,15 @@ Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios
 - Los **avisos urgentes** (juntas, lo que sale en rojo: servidores caídos, builds que fallan, batería baja, temporizador) aparecen 6 s en todas las pantallas.
 - La pantalla completa se revisa por monitor: un video en una pantalla no esconde la isla de las otras.
 
+## Comportamiento de la isla
+
+- **Clic en una actividad** (con la isla abierta) abre su app: la descarga abre la carpeta, la junta entra a Teams, Bluetooth/batería/red abren su página de Configuración y la música trae al frente el reproductor.
+- **Vistazo automático**: juntas y avisos en rojo abren la isla 3 s y se cierra sola.
+- **Segunda actividad aparte**: un circulito junto a la isla con la música (o la siguiente actividad, con anillo de progreso).
+- **Modo oculto** (apagado de fábrica): sin nada que mostrar la isla se esconde y sale al llevar el cursor al borde de arriba, con un atajo o cuando llega algo.
+
+Se configuran en *Ajustes → Apariencia*.
+
 ## Más atajos
 
 - `Ctrl+Alt+M`: silenciar o activar el micrófono.
@@ -147,6 +156,7 @@ Escucha en `http://localhost:4510`. Solo acepta peticiones locales con `Content-
 | `glyph` | string | Código de Segoe Fluent Icons, ej. `"E7C1"` |
 | `source` | string | Quién la manda, ej. `"Cronos"` |
 | `ttl` | segundos | Se quita sola después de ese tiempo |
+| `open` | texto | Lo que abre un clic en la actividad. Por la API solo enlaces: `https:`, `mailto:`, `msteams:`, `ms-settings:`, `ms-outlook:` |
 | `kind` | string | `meeting`, `overdue`, `privacy`, `progress` o `info`. Define la prioridad y el color |
 | `actions` | lista | Hasta 3 botones: `[{"id":"done","label":"Completar"}]`. El primero va relleno |
 

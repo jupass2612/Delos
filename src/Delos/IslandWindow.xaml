@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Delos"
-        Width="460" Height="520" Top="0"
+        Width="520" Height="520" Top="0"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         FontFamily="{StaticResource UiFont}"
@@ -74,7 +74,7 @@
 
     <!-- la ventana es transparente; solo la pildora recibe clics -->
     <Grid>
-        <Border x:Name="Pill"
+        <Border x:Name="Pill" SizeChanged="Pill_SizeChanged"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                 Width="132" Height="34" CornerRadius="17" RenderTransformOrigin="0.5,0"
                 Background="{DynamicResource IslandBg}"
@@ -83,7 +83,11 @@
                 AllowDrop="True" DragEnter="Pill_DragEnter" DragOver="Pill_DragOver" DragLeave="Pill_DragLeave" Drop="Pill_Drop">
 
             <Border.RenderTransform>
-                <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1"/>
+                <TransformGroup>
+                    <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1"/>
+                    <!-- modo oculto: se sube fuera de la pantalla -->
+                    <TranslateTransform x:Name="PillShift" Y="0"/>
+                </TransformGroup>
             </Border.RenderTransform>
 
             <Border.ContextMenu>
@@ -330,7 +334,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Grid Width="56" Height="56" HorizontalAlignment="Left">
+                        <Grid Width="56" Height="56" HorizontalAlignment="Left" Background="Transparent" Cursor="Hand"
+                              MouseLeftButtonUp="MediaOpen_Click">
                             <Border CornerRadius="8" Background="{DynamicResource IslandChip}"/>
                             <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="20"
                                        Foreground="{DynamicResource IconBrush}"
@@ -338,7 +343,8 @@
                             <Border x:Name="MediaArt" CornerRadius="8" Visibility="Collapsed"/>
                         </Grid>
 
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0" Background="Transparent" Cursor="Hand"
+                                    MouseLeftButtonUp="MediaOpen_Click">
                             <TextBlock x:Name="MediaTitle" FontSize="14" FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="MediaArtist" FontSize="12" Margin="0,2,0,0"
@@ -362,12 +368,13 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,0,4">
-                                        <Grid Height="44">
+                                        <Grid x:Name="Row" Height="44" Background="Transparent" MouseLeftButtonUp="ActivityRow_Click">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="36"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
+                                            <Border x:Name="RowBg" Grid.ColumnSpan="3" CornerRadius="10" Margin="-6,0" Background="{DynamicResource IslandChip}" Opacity="0"/>
 
                                             <Border x:Name="Chip" Width="28" Height="28" CornerRadius="8" HorizontalAlignment="Left"
                                                     Background="{DynamicResource IslandChip}">
@@ -425,6 +432,17 @@
                                         </ItemsControl>
                                     </StackPanel>
                                     <DataTemplate.Triggers>
+                                        <!-- si abre algo: manita y fondo al pasar -->
+                                        <DataTrigger Binding="{Binding HasOpen}" Value="True">
+                                            <Setter TargetName="Row" Property="Cursor" Value="Hand"/>
+                                        </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding HasOpen}" Value="True"/>
+                                                <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter TargetName="RowBg" Property="Opacity" Value="0.55"/>
+                                        </MultiDataTrigger>
                                         <!-- la segunda actividad usa el acento secundario -->
                                         <DataTrigger Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="1">
                                             <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource Accent2}"/>
@@ -571,6 +589,31 @@
                     </StackPanel>
                 </StackPanel>
 
+            </Grid>
+        </Border>
+
+        <!-- segunda actividad, como el circulito aparte del iPhone -->
+        <Border x:Name="Bubble" Width="40" Height="40" CornerRadius="20" Margin="0,6,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                Background="{DynamicResource IslandBg}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
+                Visibility="Collapsed" Opacity="0" MouseEnter="Pill_MouseEnter" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="BubbleScale" ScaleX="0.6" ScaleY="0.6"/>
+                    <TranslateTransform x:Name="BubbleShift" X="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
+            <Grid IsHitTestVisible="False">
+                <Ellipse Width="28" Height="28" Fill="{DynamicResource IslandChip}"/>
+                <TextBlock x:Name="BubbleGlyph" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource IconBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Ellipse x:Name="BubbleArt" Width="28" Height="28" Visibility="Collapsed"/>
+                <!-- anillo de progreso (descargas, builds) -->
+                <Ellipse x:Name="BubbleRing" Width="34" Height="34" StrokeThickness="2.5" Stroke="{DynamicResource Accent}"
+                         StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="-90"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
             </Grid>
         </Border>
     </Grid>

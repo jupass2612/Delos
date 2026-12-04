@@ -318,6 +318,36 @@
                                       AutomationProperties.Name="Barritas con la música" Click="VisualizerToggle_Click"/>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Vistazo automático" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Juntas y avisos en rojo abren la isla 3 segundos y se cierra sola" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PeekToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Vistazo automático" Click="IslandBehavior_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Segunda actividad aparte" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Un circulito junto a la isla con la música o la siguiente actividad" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="BubbleToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Segunda actividad aparte" Click="IslandBehavior_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Modo oculto" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Sin nada que mostrar la isla se esconde; sale al llevar el cursor al borde de arriba" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="AutoHideToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Modo oculto" Click="IslandBehavior_Click"/>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">

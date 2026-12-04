@@ -116,6 +116,8 @@ public sealed class DownloadsConnector : Connector
             Glyph = "E896",
             Source = "delos.descargas",
             Kind = ActivityKinds.Info,
+            // clic: la carpeta con el archivo seleccionado
+            Open = finalPath,
             Actions = new() { new() { Id = "open", Label = "Abrir" }, new() { Id = "show", Label = "Mostrar" } },
             Ttl = 10,
         }, action =>
@@ -149,5 +151,6 @@ public sealed class DownloadsConnector : Connector
             Glyph = "E896",
             Source = "delos.descargas",
             Kind = ActivityKinds.Progress,
+            Open = DownloadsFolder(),
         }, null);
 }

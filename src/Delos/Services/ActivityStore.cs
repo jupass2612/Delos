@@ -67,6 +67,7 @@ public sealed class ActivityStore
         if (r.Source is not null) item.Source = r.Source;
         if (r.Kind is not null) item.Kind = r.Kind;
         if (r.Art is not null) item.Art = r.Art;
+        if (r.Open is not null) item.Open = r.Open.Length == 0 ? null : r.Open;
         if (r.Actions is not null)
             item.Actions = r.Actions.Where(a => !string.IsNullOrWhiteSpace(a.Label)).Take(3)
                 .Select(a => new ActivityAction { Id = string.IsNullOrWhiteSpace(a.Id) ? a.Label : a.Id, Label = a.Label }).ToList();

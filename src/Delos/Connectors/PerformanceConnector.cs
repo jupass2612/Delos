@@ -82,6 +82,7 @@ public sealed class PerformanceConnector : Connector
                 Progress = value / 100,
                 Glyph = "E9D9",
                 Source = "delos.rendimiento",
+            Open = "taskmgr.exe",
                 Kind = ActivityKinds.Overdue,
                 Actions = new()
                 {

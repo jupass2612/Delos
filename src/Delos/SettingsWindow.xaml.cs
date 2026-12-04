@@ -84,6 +84,9 @@ public partial class SettingsWindow : Window
         PerformanceToggle.IsChecked = s.PerformanceConnector;
         WeatherToggle.IsChecked = s.WeatherConnector;
         VisualizerToggle.IsChecked = s.Visualizer;
+        PeekToggle.IsChecked = s.Peek;
+        BubbleToggle.IsChecked = s.Bubble;
+        AutoHideToggle.IsChecked = s.AutoHide;
         CityBox.Text = s.WeatherCity ?? "";
         MicToggle.IsChecked = s.MicConnector;
         MiniToggle.IsChecked = s.MiniIslands;
@@ -242,6 +245,13 @@ public partial class SettingsWindow : Window
         s.WindowsUpdateConnector = UpdateRebootToggle.IsChecked == true;
         s.ServersConnector = ServersToggle.IsChecked == true;
         s.GitHubConnector = GitHubToggle.IsChecked == true;
+    });
+
+    void IslandBehavior_Click(object sender, RoutedEventArgs e) => SettingsService.Update(s =>
+    {
+        s.Peek = PeekToggle.IsChecked == true;
+        s.Bubble = BubbleToggle.IsChecked == true;
+        s.AutoHide = AutoHideToggle.IsChecked == true;
     });
 
     void VisualizerToggle_Click(object sender, RoutedEventArgs e) =>

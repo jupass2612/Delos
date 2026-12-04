@@ -118,6 +118,8 @@ public sealed partial class MeetingsConnector : Connector
                 Glyph = "E714",
                 Source = "delos.juntas",
                 Kind = ActivityKinds.Meeting,
+                // clic: entra a la junta; sin enlace abre Teams
+                Open = url ?? "msteams:",
                 Actions = url is null ? new() : new() { new() { Id = "join", Label = "Unirme" } },
             }, action =>
             {

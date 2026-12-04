@@ -84,6 +84,7 @@ public sealed class PrivacyConnector : Connector
                 Subtitle = string.Join(", ", apps),
                 Glyph = w.Glyph,
                 Source = "delos.privacidad",
+                Open = w.Id == "privacy-mic" ? "ms-settings:privacy-microphone" : "ms-settings:privacy-webcam",
                 Kind = ActivityKinds.Privacy,
             }, null);
         }

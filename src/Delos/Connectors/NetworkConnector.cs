@@ -123,6 +123,7 @@ public sealed class NetworkConnector : Connector
             Subtitle = subtitle,
             Glyph = glyph,
             Source = "delos.red",
+            Open = "ms-settings:network-status",
             Kind = kind,
             Ttl = ttl,
         }, null);

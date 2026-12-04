@@ -139,9 +139,23 @@ public sealed class ActivityServer : IDisposable
             return;
         }
 
+        // por la API solo se abren enlaces, nunca programas ni archivos
+        body.Open = SafeOpen(body.Open);
+
         var id = await _store.UpsertAsync(body);
         if (id is null) await WriteAsync(res, 400, new { error = "una actividad nueva necesita title" });
         else await WriteAsync(res, 200, new { id });
+    }
+
+    static readonly string[] OpenSchemes = { "http", "https", "mailto", "msteams", "ms-settings", "ms-outlook", "outlookcal" };
+
+    static string? SafeOpen(string? target)
+    {
+        if (string.IsNullOrWhiteSpace(target)) return target;
+        return Uri.TryCreate(target.Trim(), UriKind.Absolute, out var u) && !u.IsFile
+               && OpenSchemes.Contains(u.Scheme, StringComparer.OrdinalIgnoreCase)
+            ? u.OriginalString
+            : null;
     }
 
     async Task PostThemeAsync(HttpListenerRequest req, HttpListenerResponse res)

@@ -58,6 +58,13 @@ public sealed class UserSettings
 
     // ya se mostro el aviso de bienvenida
     public bool WelcomeShown { get; set; }
+
+    // abrir 3 s solo con juntas y avisos en rojo
+    public bool Peek { get; set; } = true;
+    // segunda actividad en un circulito aparte
+    public bool Bubble { get; set; } = true;
+    // sin nada que mostrar la isla se esconde y sale por el borde de arriba
+    public bool AutoHide { get; set; }
 }
 
 public static class SettingsService

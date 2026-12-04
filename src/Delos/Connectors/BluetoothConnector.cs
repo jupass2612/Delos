@@ -61,6 +61,7 @@ public sealed class BluetoothConnector : Connector
             Subtitle = now ? "Conectado" : "Se desconectó",
             Glyph = "E702",
             Source = "delos.bluetooth",
+            Open = "ms-settings:bluetooth",
             Kind = ActivityKinds.Info,
             Ttl = 5,
         }, null);
@@ -89,6 +90,7 @@ public sealed class BluetoothConnector : Connector
             Progress = pct / 100.0,
             Glyph = "E702",
             Source = "delos.bluetooth",
+            Open = "ms-settings:bluetooth",
             Kind = low ? ActivityKinds.Overdue : ActivityKinds.Info,
             Ttl = low ? 10 : 5,
         }, null);

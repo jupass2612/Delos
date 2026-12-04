@@ -59,6 +59,7 @@ public sealed class WindowsUpdateConnector : Connector
             Subtitle = "Para terminar de instalar actualizaciones",
             Glyph = "E777",
             Source = "delos.windowsupdate",
+            Open = "ms-settings:windowsupdate",
             Kind = ActivityKinds.Info,
             Actions = new()
             {

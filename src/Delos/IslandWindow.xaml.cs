@@ -81,6 +81,11 @@ public partial class IslandWindow : Window
     ShelfItem? _pressedTile;
     bool _pressedAll;
 
+    // modo oculto
+    readonly DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    bool _tucked;
+    DateTime _lastNear;
+
     // calculadora: mientras escribes la isla si toma el teclado
     bool _keyboardOn;
     IntPtr _prevForeground;
@@ -115,6 +120,7 @@ public partial class IslandWindow : Window
         WeatherConnector.Changed += RefreshExtras;
         SystemMonitor.Sampled += RefreshStats;
         _vizTimer.Tick += VizTick;
+        _edgeTimer.Tick += EdgeTick;
 
         TabHome.ToolTip = CenteredTip("Inicio");
         TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
@@ -155,6 +161,7 @@ public partial class IslandWindow : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(PositionWindow));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(PositionWindow));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshExtras));
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(ApplyAutoHide));
     }
 
     // ---------- arranque / win32 ----------
@@ -438,13 +445,20 @@ public partial class IslandWindow : Window
         FadePill(1);
     }
 
+    // la pildora o la burbuja (si se ve)
     bool CursorOverPill()
     {
         if (!GetCursorPos(out var p) || PresentationSource.FromVisual(Pill) is null) return false;
-        var local = Pill.PointFromScreen(new Point(p.X, p.Y));
+        return Over(Pill, p) || (Bubble.Visibility == Visibility.Visible && Bubble.Opacity > 0.5 && Over(Bubble, p));
+    }
+
+    static bool Over(FrameworkElement el, POINT p)
+    {
+        // PointFromScreen ya toma en cuenta el desplazamiento de la burbuja
+        var local = el.PointFromScreen(new Point(p.X, p.Y));
         const double slack = 4;
         return local.X >= -slack && local.Y >= -slack
-            && local.X <= Pill.ActualWidth + slack && local.Y <= Pill.ActualHeight + slack;
+            && local.X <= el.ActualWidth + slack && local.Y <= el.ActualHeight + slack;
     }
 
     void SetClickThrough(bool on)
@@ -484,6 +498,9 @@ public partial class IslandWindow : Window
                 ShowView(ExpandedView);
                 break;
         }
+
+        UpdateBubble();
+        ApplyAutoHide();
 
         if (next != IslandState.Expanded)
         {
@@ -610,12 +627,19 @@ public partial class IslandWindow : Window
 
         // las demas actividades (sin contar volumen y similares)
         var more = top is null ? 0 : _store.Items.Count(a => a != top && a.Kind != Models.ActivityKinds.Osd);
+        if (BubbleActivity() is not null) more--;
         ActMore.Visibility = more > 0 ? Visibility.Visible : Visibility.Collapsed;
         ActMoreText.Text = $"+{more}";
 
         // algo urgente nuevo: un latido para que lo notes
         var urgent = _store.Items.Where(a => a.Kind is Models.ActivityKinds.Meeting or Models.ActivityKinds.Overdue).Select(a => a.Id).ToList();
-        if (urgent.Any(id => !_seenUrgent.Contains(id))) Pulse();
+        if (urgent.Any(id => !_seenUrgent.Contains(id)))
+        {
+            // vistazo: se abre 3 s y se cierra sola (si no estas escribiendo ni esta escondida)
+            if (SettingsService.Current.Peek && _state != IslandState.Expanded && IsVisible && !_keyboardOn && !_dragOver)
+                Dispatcher.BeginInvoke(new Action(() => Expand(grace: TimeSpan.FromSeconds(3))), DispatcherPriority.Background);
+            else Pulse();
+        }
         _seenUrgent = urgent.ToHashSet();
 
         // vista expandida
@@ -638,6 +662,7 @@ public partial class IslandWindow : Window
         if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
         else SetState(ResolveCompactState());
         UpdateViz();
+        UpdateBubble();
     }
 
     // misma actividad: la barra avanza suave; otra distinta: brinca directo
@@ -801,6 +826,179 @@ public partial class IslandWindow : Window
             _bars[i] += (target - _bars[i]) * (target > _bars[i] ? 0.6 : 0.25);
             ((Rectangle)VizBars.Children[i]).Height = 3 + _bars[i] * 13;
         }
+    }
+
+    // ---------- clic en una actividad: abre su app ----------
+
+    void ActivityRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: Models.LiveActivity { HasOpen: true } a }) return;
+        OpenTarget(a.Open!);
+        SetState(ResolveCompactState());
+    }
+
+    void MediaOpen_Click(object sender, MouseButtonEventArgs e)
+    {
+        _media.OpenPlayer();
+        SetState(ResolveCompactState());
+    }
+
+    // archivo: la carpeta con el seleccionado; lo demas (carpeta, URL, ms-settings:, taskmgr) se abre tal cual
+    static void OpenTarget(string target)
+    {
+        try
+        {
+            if (System.IO.File.Exists(target))
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{target}\"") { UseShellExecute = true });
+            else
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    // ---------- burbuja: la segunda actividad aparte ----------
+
+    // musica si suena; si no, la siguiente actividad
+    Models.LiveActivity? BubbleActivity()
+    {
+        var top = _store.Top;
+        if (_state != IslandState.Activity || top is null || !SettingsService.Current.Bubble) return null;
+        if (_media.HasSession && _media.IsPlaying) return null;
+        return _store.Items.FirstOrDefault(a => a != top && a.Kind != Models.ActivityKinds.Osd);
+    }
+
+    bool BubbleHasMusic() =>
+        _state == IslandState.Activity && _store.Top is not null && SettingsService.Current.Bubble
+        && _media.HasSession && _media.IsPlaying;
+
+    void UpdateBubble()
+    {
+        var second = BubbleActivity();
+        var music = BubbleHasMusic();
+        var show = second is not null || music;
+
+        if (show)
+        {
+            if (music)
+            {
+                BubbleGlyph.Text = Glyphs.Music;
+                BubbleGlyph.SetResourceReference(TextBlock.ForegroundProperty, "IconBrush");
+                SetBubbleArt(_media.Art);
+                BubbleRing.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                BubbleGlyph.Text = second!.GlyphText;
+                BubbleGlyph.SetResourceReference(TextBlock.ForegroundProperty, second.IsDanger ? "Danger" : "IconBrush");
+                SetBubbleArt(second.Art);
+                // anillo: la raya mide lo que lleva de avance (en unidades del grosor)
+                BubbleRing.Visibility = second.HasProgress ? Visibility.Visible : Visibility.Collapsed;
+                var length = Math.PI * (BubbleRing.Width - BubbleRing.StrokeThickness) / BubbleRing.StrokeThickness;
+                BubbleRing.StrokeDashArray = new DoubleCollection { Math.Max(0.01, second.ProgressValue) * length, length };
+            }
+        }
+
+        var visible = Bubble.Visibility == Visibility.Visible && Bubble.Opacity > 0.5;
+        if (show == visible) return;
+
+        var d = Settings.Anim(Settings.MorphMs);
+        if (show)
+        {
+            Bubble.Visibility = Visibility.Visible;
+            Bubble.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = Settings.Anim(Settings.MorphMs / 2) });
+            var pop = new DoubleAnimation(0.6, 1, d) { BeginTime = Settings.Anim(Settings.MorphMs / 2), EasingFunction = new BackEase { Amplitude = 0.4, EasingMode = EasingMode.EaseOut } };
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        }
+        else
+        {
+            var fade = new DoubleAnimation(0, Settings.Anim(Settings.FadeMs));
+            fade.Completed += (_, _) => { if (Bubble.Opacity < 0.01) Bubble.Visibility = Visibility.Collapsed; };
+            Bubble.BeginAnimation(OpacityProperty, fade);
+            var shrink = new DoubleAnimation(0.6, Settings.Anim(Settings.FadeMs));
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
+            BubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
+        }
+    }
+
+    void SetBubbleArt(ImageSource? art)
+    {
+        BubbleArt.Fill = art is null ? null : new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+        BubbleArt.Visibility = art is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // la burbuja sigue el borde derecho de la pildora mientras cambia de tamaño
+    void Pill_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        BubbleShift.X = Pill.ActualWidth / 2 + 8 + Bubble.Width / 2;
+
+    // ---------- modo oculto ----------
+
+    void ApplyAutoHide()
+    {
+        var want = SettingsService.Current.AutoHide && _state == IslandState.Idle && !_dragOver && IsVisible;
+        if (!want)
+        {
+            _edgeTimer.Stop();
+            Untuck();
+            return;
+        }
+        _lastNear = DateTime.UtcNow;
+        _edgeTimer.Start();
+    }
+
+    // escondida: espera el cursor en el borde de arriba; visible sin nada: se esconde a los 1.5 s
+    void EdgeTick(object? sender, EventArgs e)
+    {
+        if (!SettingsService.Current.AutoHide || _state != IslandState.Idle)
+        {
+            ApplyAutoHide();
+            return;
+        }
+
+        var atEdge = CursorAtTopEdge();
+        if (_tucked)
+        {
+            if (atEdge)
+            {
+                Untuck();
+                _lastNear = DateTime.UtcNow;
+            }
+            return;
+        }
+
+        if (atEdge || CursorOverPill() || _dwellTimer.IsEnabled || Pill.ContextMenu?.IsOpen == true) _lastNear = DateTime.UtcNow;
+        else if ((DateTime.UtcNow - _lastNear).TotalMilliseconds > 1500) Tuck();
+    }
+
+    // pegado arriba y cerca del centro de la pantalla de la isla
+    bool CursorAtTopEdge()
+    {
+        if (!GetCursorPos(out var p)) return false;
+        var b = TargetScreen().Bounds;
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var center = b.Left + b.Width / 2;
+        return p.Y <= b.Top + 2 && Math.Abs(p.X - center) <= 220 * dpi;
+    }
+
+    void Tuck()
+    {
+        if (_tucked) return;
+        _tucked = true;
+        _dwellTimer.Stop();
+        SetClickThrough(true);
+        var d = Settings.Anim(Settings.MorphMs);
+        PillShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-(IdleSize.Height + 14), d) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } });
+        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(0, d));
+    }
+
+    void Untuck()
+    {
+        if (!_tucked) return;
+        _tucked = false;
+        SetClickThrough(false);
+        var d = Settings.Anim(Settings.MorphMs);
+        PillShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, d) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d));
     }
 
     // ---------- calculadora ----------

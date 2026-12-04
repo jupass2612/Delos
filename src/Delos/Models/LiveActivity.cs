@@ -49,6 +49,9 @@ public sealed class ActivityRequest
     public List<ActivityAction>? Actions { get; set; }
     public int? Ttl { get; set; }
 
+    // que abre un clic en la actividad: URL, archivo, carpeta o ms-settings:
+    public string? Open { get; set; }
+
     // miniatura; solo desde los conectores internos, nunca por la API
     [System.Text.Json.Serialization.JsonIgnore]
     public System.Windows.Media.ImageSource? Art { get; set; }
@@ -83,6 +86,15 @@ public sealed class LiveActivity : INotifyPropertyChanged
     public required string Id { get; init; }
     public string? Source { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    // clic en la actividad
+    string? _open;
+    public string? Open
+    {
+        get => _open;
+        set { _open = value; On(); On(nameof(HasOpen)); }
+    }
+    public bool HasOpen => !string.IsNullOrWhiteSpace(_open);
 
     // miniatura (capturas); solo la ponen los conectores internos
     System.Windows.Media.ImageSource? _art;
