@@ -1,0 +1,99 @@
+using System.IO;
+using System.Text.Json;
+using Microsoft.Win32;
+
+namespace Delos.Services;
+
+// lo que se guarda en %APPDATA%\Delos\settings.json
+public sealed class UserSettings
+{
+    public string Theme { get; set; } = "carbon";
+    public bool HideOnFullscreen { get; set; } = true;
+
+    // rapido / normal / lento
+    public string OpenSpeed { get; set; } = "normal";
+}
+
+public static class SettingsService
+{
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string RunName = "Delos";
+
+    public static UserSettings Current { get; private set; } = new();
+    public static event Action? Changed;
+
+    // ms que el cursor debe quedarse encima para abrir la isla
+    public static int DwellMs => Current.OpenSpeed switch
+    {
+        "rapido" => 200,
+        "lento" => 600,
+        _ => 350,
+    };
+
+    public static void Load()
+    {
+        try
+        {
+            // se jala la config de la ruta vieja si existe
+            if (!File.Exists(AppPaths.Settings) && File.Exists(AppPaths.LegacySettings))
+            {
+                Directory.CreateDirectory(AppPaths.DataDir);
+                File.Copy(AppPaths.LegacySettings, AppPaths.Settings);
+            }
+
+            if (File.Exists(AppPaths.Settings))
+                Current = JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(AppPaths.Settings), Json) ?? new();
+        }
+        catch
+        {
+            // config rota, se usan los defaults
+            Current = new();
+        }
+    }
+
+    public static void Update(Action<UserSettings> change)
+    {
+        change(Current);
+        Save();
+        Changed?.Invoke();
+    }
+
+    public static void Reset()
+    {
+        Current = new();
+        Save();
+        StartWithWindows = false;
+        Changed?.Invoke();
+    }
+
+    static void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.DataDir);
+            File.WriteAllText(AppPaths.Settings, JsonSerializer.Serialize(Current, Json));
+        }
+        catch { /* si no se puede guardar no pasa nada */ }
+    }
+
+    // el registro es la fuente de verdad para "abrir con Windows"
+    public static bool StartWithWindows
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(RunName) is string;
+        }
+        set
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey);
+                if (value && Environment.ProcessPath is { } exe) key.SetValue(RunName, $"\"{exe}\"");
+                else key.DeleteValue(RunName, throwOnMissingValue: false);
+            }
+            catch { /* politica de la empresa puede bloquearlo */ }
+        }
+    }
+}

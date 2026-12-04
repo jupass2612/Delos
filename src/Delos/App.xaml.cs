@@ -95,6 +95,7 @@ public partial class App : Application
             return;
         }
 
+        SettingsService.Load();
         ThemeService.LoadSaved();
 
         var store = new ActivityStore(Dispatcher);

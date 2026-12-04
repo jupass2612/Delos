@@ -15,6 +15,7 @@ internal static class NativeMethods
     public const uint MOD_NOREPEAT = 0x4000;
     public const uint VK_SPACE = 0x20;
     public const uint VK_D = 0x44;
+    public const uint VK_OEM_COMMA = 0xBC;
 
     public const uint EVENT_SYSTEM_FOREGROUND = 0x3;
     public const uint WINEVENT_OUTOFCONTEXT = 0x0;

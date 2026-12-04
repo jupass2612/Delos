@@ -58,8 +58,6 @@ public static class ThemeService
             Danger: "#F87171", DangerChip: "#4A3640", Desk: "#E6E7EB"),
     };
 
-    static string ConfigPath => AppPaths.Settings;
-
     public static IslandTheme Current { get; private set; } = All[0];
     public static event Action<IslandTheme>? Changed;
 
@@ -67,25 +65,7 @@ public static class ThemeService
         All.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));
 
     // aplica el tema guardado (o Carbón si no hay)
-    public static void LoadSaved()
-    {
-        string? key = null;
-        try
-        {
-            // se jala la config de la ruta vieja si existe
-            if (!File.Exists(ConfigPath) && File.Exists(AppPaths.LegacySettings))
-            {
-                Directory.CreateDirectory(AppPaths.DataDir);
-                File.Copy(AppPaths.LegacySettings, ConfigPath);
-            }
-
-            if (File.Exists(ConfigPath))
-                key = JsonDocument.Parse(File.ReadAllText(ConfigPath)).RootElement.GetProperty("theme").GetString();
-        }
-        catch { /* config rota, se usa el default */ }
-
-        Apply(Find(key) ?? All[0], save: false);
-    }
+    public static void LoadSaved() => Apply(Find(SettingsService.Current.Theme) ?? All[0], save: false);
 
     public static void Apply(IslandTheme t, bool save = true)
     {
@@ -108,18 +88,8 @@ public static class ThemeService
         r["DangerChip"] = Brush(t.DangerChip);
 
         Current = t;
-        if (save) Save(t);
+        if (save) SettingsService.Update(x => x.Theme = t.Key);
         Changed?.Invoke(t);
-    }
-
-    static void Save(IslandTheme t)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(new { theme = t.Key }));
-        }
-        catch { /* si no se puede guardar no pasa nada */ }
     }
 
     static SolidColorBrush Brush(string hex)

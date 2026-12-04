@@ -22,6 +22,7 @@ public partial class IslandWindow : Window
 
     const int HotkeyToggleExpand = 1;
     const int HotkeyToggleHidden = 2;
+    const int HotkeySettings = 3;
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
@@ -84,6 +85,7 @@ public partial class IslandWindow : Window
         _updates.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateUpdateMenu));
         UpdateUpdateMenu();
         ThemeService.Changed += OnThemeChanged;
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(CheckFullscreen));
         OnThemeChanged(ThemeService.Current);
 
         SourceInitialized += OnSourceInitialized;
@@ -111,6 +113,7 @@ public partial class IslandWindow : Window
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         RegisterHotKey(_hwnd, HotkeyToggleExpand, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE);
         RegisterHotKey(_hwnd, HotkeyToggleHidden, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_D);
+        RegisterHotKey(_hwnd, HotkeySettings, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_OEM_COMMA);
 
         // cada que cambia la ventana activa revisamos si hay pantalla completa
         _foregroundProc = (_, _, _, _, _, _, _) => CheckFullscreen();
@@ -130,6 +133,10 @@ public partial class IslandWindow : Window
                 else Expand(grace: TimeSpan.FromSeconds(3));
                 handled = true;
                 break;
+            case HotkeySettings:
+                SettingsWindow.Open(_updates);
+                handled = true;
+                break;
             case HotkeyToggleHidden:
                 ToggleHidden();
                 handled = true;
@@ -145,6 +152,7 @@ public partial class IslandWindow : Window
         if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
         UnregisterHotKey(_hwnd, HotkeyToggleExpand);
         UnregisterHotKey(_hwnd, HotkeyToggleHidden);
+        UnregisterHotKey(_hwnd, HotkeySettings);
     }
 
     void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(PositionWindow));
@@ -160,7 +168,8 @@ public partial class IslandWindow : Window
     void CheckFullscreen()
     {
         if (SHQueryUserNotificationState(out var s) != 0) return;
-        _fullscreenHidden = s is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE;
+        _fullscreenHidden = SettingsService.Current.HideOnFullscreen
+            && s is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE;
         UpdateVisibility();
     }
 
@@ -212,7 +221,7 @@ public partial class IslandWindow : Window
             return;
         }
 
-        if ((DateTime.UtcNow - _dwellStart).TotalMilliseconds >= Settings.DwellMs)
+        if ((DateTime.UtcNow - _dwellStart).TotalMilliseconds >= SettingsService.DwellMs)
         {
             EndDodge();
             Expand(grace: TimeSpan.Zero);
@@ -470,6 +479,8 @@ public partial class IslandWindow : Window
         if (_updates.PendingVersion is { } v && DelosDialog.ConfirmUpdate(v))
             _updates.ApplyNow();
     }
+
+    void Settings_Click(object sender, RoutedEventArgs e) => SettingsWindow.Open(_updates);
 
     void About_Click(object sender, RoutedEventArgs e) => DelosDialog.About(_updates.VersionText);
 

@@ -45,6 +45,7 @@ Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 | Abrir la isla | Deja el cursor quieto encima, o `Ctrl+Alt+Espacio` |
 | Cerrar la isla | Quita el cursor, o `Ctrl+Alt+Espacio` |
 | Ocultar / mostrar | `Ctrl+Alt+D` |
+| Ajustes | `Ctrl+Alt+,` o clic derecho → *Ajustes* |
 | Buscar actualizaciones | Clic derecho en la isla abierta → *Buscar actualizaciones* |
 | Salir | Clic derecho en la isla abierta → *Salir de Delos* |
 
@@ -56,7 +57,7 @@ Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 
 ## Temas
 
-Clic derecho en la isla abierta → *Tema*. El tema elegido se guarda en `%APPDATA%\Delos\settings.json`.
+Clic derecho en la isla abierta → *Tema*, o desde *Ajustes → Apariencia*. El tema y los demás ajustes se guardan en `%APPDATA%\Delos\settings.json`.
 
 | Tema | Fondo | Acento | Estilo |
 |---|---|---|---|
@@ -166,6 +167,5 @@ src/Delos
 
 - Icono en la bandeja y arranque con Windows
 - Soporte multi-monitor (elegir pantalla)
-- Archivo de configuración (`settings.json`)
 - Integraciones: Cronos, menciones de Teams, Pati, alertas de iMES
 - Bandeja de archivos para arrastrar y soltar
