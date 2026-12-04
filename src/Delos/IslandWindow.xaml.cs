@@ -49,6 +49,9 @@ public partial class IslandWindow : Window
     // vigila el cursor solo mientras esta expandida, para saber cuando cerrar
     readonly DispatcherTimer _expandedWatch = new() { Interval = TimeSpan.FromMilliseconds(100) };
 
+    // solo corre mientras la isla esta escondida por pantalla completa
+    readonly DispatcherTimer _fullscreenWatch = new() { Interval = TimeSpan.FromSeconds(2) };
+
     IslandState _state = IslandState.Idle;
     IntPtr _hwnd;
     bool _clickThrough;
@@ -78,6 +81,7 @@ public partial class IslandWindow : Window
 
         _dwellTimer.Tick += DwellTick;
         _expandedWatch.Tick += ExpandedWatchTick;
+        _fullscreenWatch.Tick += (_, _) => CheckFullscreen();
 
         BuildThemeMenu();
 
@@ -170,12 +174,38 @@ public partial class IslandWindow : Window
 
     void CheckFullscreen()
     {
-        if (SHQueryUserNotificationState(out var s) != 0) return;
-        _fullscreenHidden = SettingsService.Current.HideOnFullscreen
-            && s is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE;
+        _fullscreenHidden = SettingsService.Current.HideOnFullscreen && ForegroundIsFullscreen();
         UpdateVisibility();
+
+        // mientras este escondida se revisa cada 2 s, por si la app sale de pantalla completa sin cambiar de ventana
+        if (_fullscreenHidden) _fullscreenWatch.Start();
+        else _fullscreenWatch.Stop();
     }
 
+    // Windows a veces dice "ocupado" sin que haya pantalla completa, por eso se revisa la ventana misma
+    static bool ForegroundIsFullscreen()
+    {
+        if (SHQueryUserNotificationState(out var s) == 0 && s is QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE)
+            return true;
+
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+
+        // las ventanas de Delos y el escritorio no cuentan
+        GetWindowThreadProcessId(fg, out var pid);
+        if (pid == Environment.ProcessId) return false;
+        var cls = new System.Text.StringBuilder(64);
+        GetClassName(fg, cls, cls.Capacity);
+        if (cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
+
+        if (!GetWindowRect(fg, out var r)) return false;
+        var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST), ref info)) return false;
+
+        // una ventana maximizada no tapa la barra de tareas; pantalla completa si
+        var m = info.rcMonitor;
+        return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
+    }
     void ToggleHidden()
     {
         _userHidden = !_userHidden;

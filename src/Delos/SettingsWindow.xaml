@@ -211,7 +211,7 @@
             </Border>
 
             <!-- contenido: alto fijo para que la ventana no brinque -->
-            <Grid Height="470" Margin="32,24,32,32">
+            <Grid Height="410" Margin="32,24,32,32">
 
                 <!-- General -->
                 <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
@@ -383,7 +383,7 @@
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Juntas" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Próximas juntas de Outlook clásico, con botón para unirte a Teams" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Solo Outlook clásico. Con el Outlook nuevo, Cronos ya te avisa de tus juntas en la isla" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
                             <CheckBox x:Name="MeetingsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                       AutomationProperties.Name="Juntas" Click="ConnectorToggle_Click"/>
