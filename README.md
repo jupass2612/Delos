@@ -46,6 +46,7 @@ Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 | Cerrar la isla | Quita el cursor, o `Ctrl+Alt+Espacio` |
 | Ocultar / mostrar | `Ctrl+Alt+D` |
 | Ajustes | `Ctrl+Alt+,` o clic derecho → *Ajustes* |
+| Menú desde la bandeja | Clic en el icono de Delos junto al reloj |
 | Buscar actualizaciones | Clic derecho en la isla abierta → *Buscar actualizaciones* |
 | Salir | Clic derecho en la isla abierta → *Salir de Delos* |
 
@@ -141,7 +142,7 @@ Para empaquetar a mano en tu PC:
 ```cmd
 dotnet tool install -g vpk --version 1.2.161
 dotnet publish src\Delos -c Release -r win-x64 --self-contained false -o publish -p:Version=0.2.0
-vpk pack -u Delos -v 0.2.0 -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop
+vpk pack -u Delos -v 0.2.0 -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop --icon src\Delos\Assets\Delos.ico --splashImage src\Delos\Assets\splash.png
 ```
 
 El instalador queda en la carpeta `Releases`.
@@ -165,7 +166,6 @@ src/Delos
 
 ## Siguientes pasos
 
-- Icono en la bandeja y arranque con Windows
 - Soporte multi-monitor (elegir pantalla)
 - Integraciones: Cronos, menciones de Teams, Pati, alertas de iMES
 - Bandeja de archivos para arrastrar y soltar

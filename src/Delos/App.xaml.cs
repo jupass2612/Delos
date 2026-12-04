@@ -11,6 +11,7 @@ public partial class App : Application
 {
     Mutex? _mutex;
     ActivityServer? _server;
+    TrayService? _tray;
 
     public UpdateService? Updates { get; private set; }
 
@@ -106,6 +107,9 @@ public partial class App : Application
         var island = new IslandWindow(media, store, Updates);
         island.Show();
 
+        try { _tray = new TrayService(island.Menu); }
+        catch { /* sin bandeja la isla sigue igual */ }
+
         try
         {
             _server = new ActivityServer(store, Settings.ApiPort);
@@ -126,6 +130,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _server?.Dispose();
+        _tray?.Dispose();
         ReleaseSingleInstance();
         base.OnExit(e);
     }

@@ -61,6 +61,9 @@ public partial class IslandWindow : Window
     WinEventProc? _foregroundProc;
     IntPtr _foregroundHook;
 
+    // App lo usa para el icono de la bandeja
+    public ContextMenu Menu => IslandMenu;
+
     public IslandWindow(MediaService media, ActivityStore store, UpdateService updates)
     {
         _media = media;

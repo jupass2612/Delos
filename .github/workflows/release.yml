@@ -49,7 +49,7 @@ jobs:
 
       # --framework instala el runtime de .NET 8 desktop si no lo tienen
       - name: Empaquetar
-        run: vpk pack -u Delos -v ${{ env.VERSION }} -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop
+        run: vpk pack -u Delos -v ${{ env.VERSION }} -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop --icon src/Delos/Assets/Delos.ico --splashImage src/Delos/Assets/splash.png
 
       - name: Subir a GitHub Releases
         run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish --releaseName "Delos ${{ env.VERSION }}" --tag v${{ env.VERSION }} --token ${{ secrets.GITHUB_TOKEN }}

@@ -14,7 +14,20 @@
     <Version>0.1.0</Version>
     <!-- Main propio para que Velopack corra antes que WPF -->
     <StartupObject>Delos.App</StartupObject>
+    <ApplicationIcon>Assets\Delos.ico</ApplicationIcon>
+    <!-- solo para el icono de la bandeja (NotifyIcon) -->
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- evita choques de nombres entre WinForms y WPF -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Delos.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />
