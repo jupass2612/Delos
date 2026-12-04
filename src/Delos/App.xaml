@@ -8,22 +8,26 @@
         <FontFamily x:Key="UiFont">Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-        <!-- paleta oscura del design system -->
-        <SolidColorBrush x:Key="IslandBg" Color="#0F172A"/>
-        <SolidColorBrush x:Key="IslandSurface" Color="#1E293B"/>
-        <SolidColorBrush x:Key="IslandBorder" Color="#334155"/>
-        <SolidColorBrush x:Key="TextPrimary" Color="#F8FAFC"/>
-        <SolidColorBrush x:Key="TextSecondary" Color="#CBD5E1"/>
-        <SolidColorBrush x:Key="Primary" Color="#3B82F6"/>
-        <SolidColorBrush x:Key="PrimaryHover" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="Success" Color="#22C55E"/>
+        <!-- colores del tema; ThemeService los reemplaza en caliente -->
+        <!-- valores por defecto = tema Carbón -->
+        <SolidColorBrush x:Key="IslandBg" Color="#2D3436"/>
+        <SolidColorBrush x:Key="IslandBorder" Color="#3F4749"/>
+        <SolidColorBrush x:Key="IslandChip" Color="#3B4447"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#DFE6E9"/>
+        <SolidColorBrush x:Key="IconBrush" Color="#D4AF37"/>
+        <SolidColorBrush x:Key="Accent" Color="#D4AF37"/>
+        <SolidColorBrush x:Key="Accent2" Color="#D4AF37"/>
+        <SolidColorBrush x:Key="Track" Color="#4A5356"/>
+        <SolidColorBrush x:Key="ButtonBg" Color="#D4AF37"/>
+        <SolidColorBrush x:Key="ButtonFg" Color="#2D3436"/>
 
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Width" Value="36"/>
             <Setter Property="Height" Value="36"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -36,13 +40,35 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource IslandSurface}"/>
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource IslandChip}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource IslandBorder}"/>
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Track}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- boton redondo relleno (play/pausa) -->
+        <Style x:Key="PrimaryIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Foreground" Value="{DynamicResource ButtonFg}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{DynamicResource ButtonBg}" CornerRadius="18">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.75"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -54,12 +80,12 @@
             <Setter Property="Height" Value="4"/>
             <Setter Property="Minimum" Value="0"/>
             <Setter Property="Maximum" Value="1"/>
-            <Setter Property="Foreground" Value="{StaticResource Primary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="{StaticResource IslandBorder}" CornerRadius="2"/>
+                            <Border x:Name="PART_Track" Background="{DynamicResource Track}" CornerRadius="2"/>
                             <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
                         </Grid>
                     </ControlTemplate>

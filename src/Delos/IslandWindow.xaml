@@ -13,12 +13,14 @@
         <Border x:Name="Pill"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                 Width="132" Height="34" CornerRadius="17"
-                Background="{StaticResource IslandBg}"
-                BorderBrush="{StaticResource IslandBorder}" BorderThickness="1"
+                Background="{DynamicResource IslandBg}"
+                BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
                 MouseEnter="Pill_MouseEnter">
 
             <Border.ContextMenu>
                 <ContextMenu>
+                    <MenuItem x:Name="ThemeMenu" Header="Tema"/>
+                    <Separator/>
                     <MenuItem Header="Ocultar" InputGestureText="Ctrl+Alt+D" Click="HideMenu_Click"/>
                     <Separator/>
                     <MenuItem Header="Salir de Delos" Click="ExitMenu_Click"/>
@@ -29,7 +31,7 @@
 
                 <!-- reposo: pildora chica con un punto -->
                 <Grid x:Name="IdleView" IsHitTestVisible="False">
-                    <Ellipse Width="6" Height="6" Fill="{StaticResource Primary}"
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}"
                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 </Grid>
 
@@ -42,28 +44,28 @@
                     </Grid.ColumnDefinitions>
 
                     <Grid Width="28" Height="28" VerticalAlignment="Center">
-                        <Border CornerRadius="14" Background="{StaticResource IslandSurface}"/>
+                        <Border CornerRadius="14" Background="{DynamicResource IslandChip}"/>
                         <TextBlock x:Name="ActGlyph" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                   Foreground="{StaticResource PrimaryHover}"
+                                   Foreground="{DynamicResource IconBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         <Border x:Name="ActArt" CornerRadius="14" Visibility="Collapsed"/>
                     </Grid>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,8,0">
                         <TextBlock x:Name="ActTitle" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimary}"
+                                   Foreground="{DynamicResource TextPrimary}"
                                    MaxWidth="170" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="ActSubtitle" FontSize="12" Margin="8,0,0,0"
-                                   Foreground="{StaticResource TextSecondary}"
+                                   Foreground="{DynamicResource TextSecondary}"
                                    MaxWidth="100" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <ProgressBar x:Name="ActProgress" Style="{StaticResource ThinProgress}" Width="48" VerticalAlignment="Center"/>
                         <TextBlock x:Name="ActPercent" FontSize="12" Margin="8,0,0,0" MinWidth="30" TextAlignment="Right"
-                                   Foreground="{StaticResource TextSecondary}"/>
+                                   Foreground="{DynamicResource TextSecondary}"/>
                         <TextBlock x:Name="ActState" FontFamily="{StaticResource IconFont}" FontSize="12"
-                                   Foreground="{StaticResource PrimaryHover}"/>
+                                   Foreground="{DynamicResource IconBrush}"/>
                     </StackPanel>
                 </Grid>
 
@@ -78,34 +80,34 @@
                         </Grid.ColumnDefinitions>
 
                         <Grid Width="56" Height="56" HorizontalAlignment="Left">
-                            <Border CornerRadius="8" Background="{StaticResource IslandSurface}"/>
+                            <Border CornerRadius="8" Background="{DynamicResource IslandChip}"/>
                             <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="20"
-                                       Foreground="{StaticResource TextSecondary}"
+                                       Foreground="{DynamicResource IconBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Border x:Name="MediaArt" CornerRadius="8" Visibility="Collapsed"/>
                         </Grid>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
                             <TextBlock x:Name="MediaTitle" FontSize="14" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                       Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="MediaArtist" FontSize="12" Margin="0,2,0,0"
-                                       Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                       Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource IconButton}" Content="&#xE892;" ToolTip="Anterior" Click="Prev_Click"/>
-                            <Button Style="{StaticResource IconButton}" ToolTip="Reproducir / pausar" Click="PlayPause_Click">
+                            <Button Style="{StaticResource PrimaryIconButton}" ToolTip="Reproducir / pausar" Click="PlayPause_Click">
                                 <TextBlock x:Name="PlayPauseGlyph" Text="&#xE768;" FontSize="16"/>
                             </Button>
                             <Button Style="{StaticResource IconButton}" Content="&#xE893;" ToolTip="Siguiente" Click="Next_Click"/>
                         </StackPanel>
                     </Grid>
 
-                    <Border x:Name="Divider" Height="1" Margin="0,12" Background="{StaticResource IslandBorder}"/>
+                    <Border x:Name="Divider" Height="1" Margin="0,12" Background="{DynamicResource IslandBorder}"/>
 
                     <ScrollViewer x:Name="ActivitiesHost" MaxHeight="144"
                                   VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl x:Name="ActivitiesList">
+                        <ItemsControl x:Name="ActivitiesList" AlternationCount="2">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Height="44" Margin="0,0,0,4">
@@ -116,33 +118,39 @@
                                         </Grid.ColumnDefinitions>
 
                                         <Border Width="28" Height="28" CornerRadius="8" HorizontalAlignment="Left"
-                                                Background="{StaticResource IslandSurface}">
+                                                Background="{DynamicResource IslandChip}">
                                             <TextBlock Text="{Binding GlyphText}" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                                       Foreground="{StaticResource PrimaryHover}"
+                                                       Foreground="{DynamicResource IconBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
                                             <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                       Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Subtitle}" FontSize="12"
-                                                       Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"
                                                        Visibility="{Binding HasSubtitle, Converter={StaticResource BoolToVis}}"/>
-                                            <ProgressBar Style="{StaticResource ThinProgress}" Margin="0,4,0,0"
+                                            <ProgressBar x:Name="Bar" Style="{StaticResource ThinProgress}" Margin="0,4,0,0"
                                                          Value="{Binding ProgressValue, Mode=OneWay}"
                                                          Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}"/>
                                         </StackPanel>
 
                                         <TextBlock Grid.Column="2" Text="{Binding PercentText}" FontSize="12" VerticalAlignment="Center"
-                                                   Foreground="{StaticResource TextSecondary}"/>
+                                                   Foreground="{DynamicResource TextSecondary}"/>
                                     </Grid>
+                                    <!-- la segunda actividad usa el acento secundario -->
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="1">
+                                            <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource Accent2}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
 
                     <TextBlock x:Name="EmptyHint" Height="36" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{StaticResource TextSecondary}" TextAlignment="Center">
+                               Foreground="{DynamicResource TextSecondary}" TextAlignment="Center">
                         Sin actividades por ahora<LineBreak/>Ctrl+Alt+Espacio abre y cierra la isla
                     </TextBlock>
                 </StackPanel>

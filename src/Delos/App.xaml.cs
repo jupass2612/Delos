@@ -21,6 +21,8 @@ public partial class App : Application
             return;
         }
 
+        ThemeService.LoadSaved();
+
         var store = new ActivityStore(Dispatcher);
         var media = new MediaService();
 

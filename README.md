@@ -10,7 +10,7 @@ En el mito griego, Delos era una isla que flotaba a la deriva hasta que la ancla
 - **No gasta nada en reposo.** No hay polling ni redibujado continuo; todo funciona por eventos. Los únicos timers corren mientras el cursor está encima o la isla está abierta.
 - **API local de Live Activities.** Cualquier app, script o servicio puede mandar una actividad en vivo (progreso de un build, un deploy, una descarga) con un simple `POST` a `localhost`.
 - **Se oculta en pantalla completa.** Juegos, presentaciones y videos a pantalla completa la esconden sola.
-- **Diseño del ecosistema.** Usa la paleta oscura del design system (Fluent + Atlassian), sin negro puro.
+- **Cuatro temas.** Carbón, Eléctrico, Bosque y Vivo; se cambian en caliente desde el menú o la API.
 
 ## Requisitos
 
@@ -43,6 +43,25 @@ O abre `Delos.sln` en Visual Studio 2022 y dale F5.
 - **Actividad**: muestra la actividad más reciente o la canción que está sonando.
 - **Expandida**: controles de música y lista de actividades (máximo 3 visibles).
 
+## Temas
+
+Clic derecho en la isla abierta → *Tema*. El tema elegido se guarda en `%LOCALAPPDATA%\Delos\settings.json`.
+
+| Tema | Fondo | Acento | Estilo |
+|---|---|---|---|
+| **Carbón** (default) | `#2D3436` | Oro `#D4AF37` | Sobrio, el oro solo marca lo importante |
+| **Eléctrico** | `#1E272E` | Azul `#0984E3` + cian `#00CEC9` | Técnico, de herramienta de dev |
+| **Bosque** | Arena `#F5E6CC` | Terracota `#E27D60` + verde `#2D4F1E` | Claro y cálido, con sombra suave |
+| **Vivo** | `#2F3640` | Coral `#FF7675`, morado `#6C5CE7`, menta `#55E6C1` | Cada actividad con su color |
+
+También se puede cambiar por la API:
+
+```cmd
+curl -X POST http://localhost:4510/theme -H "Content-Type: application/json" -d "{\"theme\":\"electrico\"}"
+```
+
+Para agregar otro tema basta con una entrada más en `Services/ThemeService.cs`.
+
 ## API de Live Activities
 
 Escucha en `http://localhost:4510`. Solo acepta peticiones locales con `Content-Type: application/json` y rechaza las que vienen de un navegador (con header `Origin`).
@@ -54,6 +73,8 @@ Escucha en `http://localhost:4510`. Solo acepta peticiones locales con `Content-
 | `POST` | `/activities` | Crea o actualiza una actividad |
 | `DELETE` | `/activities/{id}` | Quita una actividad |
 | `DELETE` | `/activities` | Quita todas |
+| `GET` | `/theme` | Tema actual y los disponibles |
+| `POST` | `/theme` | Cambia el tema: `{"theme":"vivo"}` |
 
 ### Campos del POST
 
@@ -104,7 +125,8 @@ src/Delos
 └── Services
     ├── ActivityServer.cs    API HTTP local
     ├── ActivityStore.cs     guarda las actividades y sus ttl
-    └── MediaService.cs      música del sistema (GSMTC)
+    ├── MediaService.cs      música del sistema (GSMTC)
+    └── ThemeService.cs      temas y config guardada
 ```
 
 ## Siguientes pasos
@@ -112,6 +134,5 @@ src/Delos
 - Icono en la bandeja y arranque con Windows
 - Soporte multi-monitor (elegir pantalla)
 - Archivo de configuración (`settings.json`)
-- Modo claro
 - Integraciones: Cronos, menciones de Teams, Pati, alertas de iMES
 - Bandeja de archivos para arrastrar y soltar

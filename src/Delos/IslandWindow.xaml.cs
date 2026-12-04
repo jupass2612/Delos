@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Delos.Interop;
 using Delos.Services;
@@ -69,6 +70,10 @@ public partial class IslandWindow : Window
         _dwellTimer.Tick += DwellTick;
         _expandedWatch.Tick += ExpandedWatchTick;
 
+        BuildThemeMenu();
+        ThemeService.Changed += OnThemeChanged;
+        OnThemeChanged(ThemeService.Current);
+
         SourceInitialized += OnSourceInitialized;
         Loaded += (_, _) =>
         {
@@ -124,6 +129,7 @@ public partial class IslandWindow : Window
     void OnClosed(object? sender, EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+        ThemeService.Changed -= OnThemeChanged;
         if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
         UnregisterHotKey(_hwnd, HotkeyToggleExpand);
         UnregisterHotKey(_hwnd, HotkeyToggleHidden);
@@ -383,6 +389,30 @@ public partial class IslandWindow : Window
     {
         target.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill };
         target.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // ---------- temas ----------
+
+    void BuildThemeMenu()
+    {
+        foreach (var t in ThemeService.All)
+        {
+            var item = new MenuItem { Header = t.Name, Tag = t, IsCheckable = true };
+            item.Click += (_, _) => ThemeService.Apply(t);
+            ThemeMenu.Items.Add(item);
+        }
+    }
+
+    void OnThemeChanged(IslandTheme theme)
+    {
+        // palomita en el tema activo
+        foreach (MenuItem item in ThemeMenu.Items)
+            item.IsChecked = item.Tag == theme;
+
+        // los temas claros llevan una sombra muy suave para separarse del fondo
+        Pill.Effect = theme.Shadow
+            ? new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = 0.12, Color = Color.FromRgb(0x2D, 0x4F, 0x1E) }
+            : null;
     }
 
     // ---------- botones y menu ----------

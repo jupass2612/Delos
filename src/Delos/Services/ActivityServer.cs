@@ -68,6 +68,14 @@ public sealed class ActivityServer : IDisposable
                     await PostAsync(req, res);
                     break;
 
+                case ("GET", "theme", 1):
+                    await WriteAsync(res, 200, new { theme = ThemeService.Current.Key, available = ThemeService.All.Select(t => t.Key) });
+                    break;
+
+                case ("POST", "theme", 1):
+                    await PostThemeAsync(req, res);
+                    break;
+
                 case ("DELETE", "activities", 1):
                     await _store.ClearAsync();
                     res.StatusCode = 204;
@@ -117,6 +125,28 @@ public sealed class ActivityServer : IDisposable
         var id = await _store.UpsertAsync(body);
         if (id is null) await WriteAsync(res, 400, new { error = "una actividad nueva necesita title" });
         else await WriteAsync(res, 200, new { id });
+    }
+
+    async Task PostThemeAsync(HttpListenerRequest req, HttpListenerResponse res)
+    {
+        if (req.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            await WriteAsync(res, 415, new { error = "Content-Type debe ser application/json" });
+            return;
+        }
+
+        using var doc = await JsonDocument.ParseAsync(req.InputStream);
+        var key = doc.RootElement.TryGetProperty("theme", out var v) ? v.GetString() : null;
+        var theme = ThemeService.Find(key);
+        if (theme is null)
+        {
+            await WriteAsync(res, 400, new { error = "tema no existe", available = ThemeService.All.Select(t => t.Key) });
+            return;
+        }
+
+        // los recursos de WPF solo se tocan en el hilo de UI
+        await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => ThemeService.Apply(theme));
+        await WriteAsync(res, 200, new { theme = theme.Key });
     }
 
     static async Task WriteAsync(HttpListenerResponse res, int status, object payload)
