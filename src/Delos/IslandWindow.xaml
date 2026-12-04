@@ -30,6 +30,21 @@
                             </Canvas></Viewbox>
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem x:Name="TimerMenu" Header="Temporizador">
+                        <MenuItem.Icon>
+                            <Viewbox><Canvas Width="24" Height="24">
+                                <Path Data="M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16z" Style="{StaticResource IconStroke}"/>
+                            </Canvas></Viewbox>
+                        </MenuItem.Icon>
+                        <MenuItem Header="5 minutos" Tag="5" Click="TimerPreset_Click"/>
+                        <MenuItem Header="10 minutos" Tag="10" Click="TimerPreset_Click"/>
+                        <MenuItem Header="15 minutos" Tag="15" Click="TimerPreset_Click"/>
+                        <MenuItem Header="25 minutos" Tag="25" Click="TimerPreset_Click"/>
+                        <MenuItem Header="45 minutos" Tag="45" Click="TimerPreset_Click"/>
+                        <Separator/>
+                        <MenuItem Header="Otro tiempo…" Click="TimerCustom_Click"/>
+                        <MenuItem x:Name="TimerStopMenu" Header="Detener" Click="TimerStop_Click" Visibility="Collapsed"/>
+                    </MenuItem>
                     <MenuItem Header="Ajustes" InputGestureText="Ctrl+Alt+," Click="Settings_Click">
                         <MenuItem.Icon>
                             <Viewbox><Canvas Width="24" Height="24">

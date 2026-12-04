@@ -42,6 +42,7 @@ public partial class IslandWindow : Window
     readonly MediaService _media;
     readonly ActivityStore _store;
     readonly UpdateService _updates;
+    readonly TimerService _timerSvc;
 
     // el timer de dwell solo corre mientras el cursor esta encima
     readonly DispatcherTimer _dwellTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
@@ -67,11 +68,13 @@ public partial class IslandWindow : Window
     // App lo usa para el icono de la bandeja
     public ContextMenu Menu => IslandMenu;
 
-    public IslandWindow(MediaService media, ActivityStore store, UpdateService updates)
+    public IslandWindow(MediaService media, ActivityStore store, UpdateService updates, TimerService timer)
     {
         _media = media;
         _store = store;
         _updates = updates;
+        _timerSvc = timer;
+        _timerSvc.StateChanged += () => TimerStopMenu.Visibility = _timerSvc.Running ? Visibility.Visible : Visibility.Collapsed;
 
         InitializeComponent();
         ActivitiesList.ItemsSource = _store.Items;
@@ -105,6 +108,9 @@ public partial class IslandWindow : Window
         Closed += OnClosed;
 
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+        // al pasar a una pantalla con otro DPI, WPF cambia el tamaño: se vuelve a centrar
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(PositionWindow));
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(PositionWindow));
     }
 
     // ---------- arranque / win32 ----------
@@ -123,7 +129,7 @@ public partial class IslandWindow : Window
         RegisterHotKey(_hwnd, HotkeySettings, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_OEM_COMMA);
 
         // cada que cambia la ventana activa revisamos si hay pantalla completa
-        _foregroundProc = (_, _, _, _, _, _, _) => CheckFullscreen();
+        _foregroundProc = (_, _, _, _, _, _, _) => OnForegroundChanged();
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
             IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
     }
@@ -164,17 +170,64 @@ public partial class IslandWindow : Window
 
     void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(PositionWindow));
 
+    // pantalla de la ultima ventana en la que trabajaste (modo "donde trabajas")
+    System.Windows.Forms.Screen? _activeScreen;
+
+    System.Windows.Forms.Screen TargetScreen()
+    {
+        var mode = SettingsService.Current.Screen;
+        var all = System.Windows.Forms.Screen.AllScreens;
+        var primary = System.Windows.Forms.Screen.PrimaryScreen ?? all[0];
+        return mode switch
+        {
+            "primary" or null or "" => primary,
+            "active" => _activeScreen is { } a && all.Any(x => x.DeviceName == a.DeviceName) ? a : primary,
+            _ => all.FirstOrDefault(x => x.DeviceName == mode) ?? primary,
+        };
+    }
+
+    // arriba al centro de la pantalla elegida; en pixeles fisicos por si cada pantalla tiene otro DPI
     void PositionWindow()
     {
-        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
-        Top = 0;
+        if (_hwnd == IntPtr.Zero) return;
+        var b = TargetScreen().Bounds;
+        var widthPx = (int)Math.Round(Width * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        SetWindowPos(_hwnd, IntPtr.Zero, b.Left + (b.Width - widthPx) / 2, b.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    // al cambiar de ventana: pantalla completa y, en modo "donde trabajas", a que pantalla moverse
+    void OnForegroundChanged()
+    {
+        if (SettingsService.Current.Screen == "active" && ForegroundScreen() is { } scr && scr.DeviceName != _activeScreen?.DeviceName)
+        {
+            _activeScreen = scr;
+            PositionWindow();
+        }
+        CheckFullscreen();
+    }
+
+    // pantalla de la ventana activa, sin contar Delos ni el escritorio
+    static System.Windows.Forms.Screen? ForegroundScreen()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || IsOwnOrShell(fg)) return null;
+        return System.Windows.Forms.Screen.FromHandle(fg);
+    }
+
+    static bool IsOwnOrShell(IntPtr hwnd)
+    {
+        GetWindowThreadProcessId(hwnd, out var pid);
+        if (pid == Environment.ProcessId) return true;
+        var cls = new System.Text.StringBuilder(64);
+        GetClassName(hwnd, cls, cls.Capacity);
+        return cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
     }
 
     // ---------- visibilidad ----------
 
     void CheckFullscreen()
     {
-        _fullscreenHidden = SettingsService.Current.HideOnFullscreen && ForegroundIsFullscreen();
+        _fullscreenHidden = SettingsService.Current.HideOnFullscreen && ForegroundIsFullscreen(_hwnd);
         UpdateVisibility();
 
         // mientras este escondida se revisa cada 2 s, por si la app sale de pantalla completa sin cambiar de ventana
@@ -183,20 +236,16 @@ public partial class IslandWindow : Window
     }
 
     // Windows a veces dice "ocupado" sin que haya pantalla completa, por eso se revisa la ventana misma
-    static bool ForegroundIsFullscreen()
+    static bool ForegroundIsFullscreen(IntPtr islandHwnd)
     {
         if (SHQueryUserNotificationState(out var s) == 0 && s is QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE)
             return true;
 
         var fg = GetForegroundWindow();
-        if (fg == IntPtr.Zero) return false;
+        if (fg == IntPtr.Zero || IsOwnOrShell(fg)) return false;
 
-        // las ventanas de Delos y el escritorio no cuentan
-        GetWindowThreadProcessId(fg, out var pid);
-        if (pid == Environment.ProcessId) return false;
-        var cls = new System.Text.StringBuilder(64);
-        GetClassName(fg, cls, cls.Capacity);
-        if (cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
+        // un video en pantalla completa en el otro monitor no esconde la isla
+        if (MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != MonitorFromWindow(islandHwnd, MONITOR_DEFAULTTONEAREST)) return false;
 
         if (!GetWindowRect(fg, out var r)) return false;
         var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
@@ -530,6 +579,18 @@ public partial class IslandWindow : Window
         if (_updates.PendingVersion is { } v && DelosDialog.ConfirmUpdate(v))
             _updates.ApplyNow();
     }
+
+    void TimerPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string m } && int.TryParse(m, out var minutes)) _timerSvc.Start(minutes);
+    }
+
+    void TimerCustom_Click(object sender, RoutedEventArgs e)
+    {
+        if (DelosDialog.AskMinutes() is { } minutes) _timerSvc.Start(minutes);
+    }
+
+    void TimerStop_Click(object sender, RoutedEventArgs e) => _timerSvc.Stop();
 
     void Settings_Click(object sender, RoutedEventArgs e) => SettingsWindow.Open(_updates);
 

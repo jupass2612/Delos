@@ -18,6 +18,12 @@ public sealed class UserSettings
     public bool BluetoothConnector { get; set; } = true;
     public bool PrivacyConnector { get; set; } = true;
     public bool MeetingsConnector { get; set; } = true;
+
+    // enlace publicado del calendario (.ics); sirve con el Outlook nuevo
+    public string? MeetingsIcsUrl { get; set; }
+
+    // donde sale la isla: primary, active (donde trabajas) o el nombre de una pantalla (\\.\DISPLAY2)
+    public string Screen { get; set; } = "primary";
 }
 
 public static class SettingsService

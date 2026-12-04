@@ -77,6 +77,9 @@ public sealed class LiveActivity : INotifyPropertyChanged
     public string? Source { get; set; }
     public DateTime UpdatedAt { get; set; }
 
+    // sube con cada actualizacion (para saber si un boton la volvio a mandar)
+    public int Revision { get; set; }
+
     // los conectores internos atienden sus botones aqui; si es null va por /events
     public Action<string>? LocalHandler { get; set; }
 

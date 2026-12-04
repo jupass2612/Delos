@@ -54,6 +54,10 @@ internal static class NativeMethods
     [DllImport("oleaut32.dll")]
     public static extern int GetActiveObject(ref Guid clsid, IntPtr reserved, [MarshalAs(UnmanagedType.IUnknown)] out object? obj);
 
+    // mover la isla a otra pantalla en pixeles fisicos
+    public const uint SWP_NOSIZE = 0x1, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
     // revisar si la ventana activa cubre todo su monitor
     public const uint MONITOR_DEFAULTTONEAREST = 2;
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();

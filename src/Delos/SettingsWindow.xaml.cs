@@ -23,6 +23,8 @@ public partial class SettingsWindow : Window
         InitializeComponent();
 
         BuildThemeCards();
+        BuildScreenOptions();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
         LoadValues();
 
         DataDirText.Text = AppPaths.DataDir;
@@ -36,6 +38,7 @@ public partial class SettingsWindow : Window
         {
             _updates.StateChanged -= OnUpdatesChanged;
             ThemeService.Changed -= OnThemeChanged;
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             _instance = null;
         };
 
@@ -72,6 +75,9 @@ public partial class SettingsWindow : Window
         BluetoothToggle.IsChecked = s.BluetoothConnector;
         PrivacyToggle.IsChecked = s.PrivacyConnector;
         MeetingsToggle.IsChecked = s.MeetingsConnector;
+        IcsBox.Text = s.MeetingsIcsUrl ?? "";
+        foreach (RadioButton opt in ScreenOptions.Children)
+            opt.IsChecked = (string)opt.Tag == s.Screen;
         foreach (RadioButton card in ThemeCards.Children)
             card.IsChecked = card.Tag == ThemeService.Current;
         _loading = false;
@@ -118,6 +124,29 @@ public partial class SettingsWindow : Window
             ThemeCards.Children.Add(card);
         }
     }
+
+    // Principal, Donde trabajas y una opcion por cada pantalla extra
+    void BuildScreenOptions()
+    {
+        ScreenOptions.Children.Clear();
+        var options = new List<(string Label, string Value)> { ("Principal", "primary"), ("Donde trabajas", "active") };
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        for (var i = 0; i < screens.Length; i++)
+            if (!screens[i].Primary) options.Add(($"Pantalla {i + 1}", screens[i].DeviceName));
+
+        foreach (var (label, value) in options)
+        {
+            var rb = new RadioButton { Content = label, Tag = value, GroupName = "Screen", Style = (Style)FindResource("Segment") };
+            rb.Checked += (_, _) => { if (!_loading) SettingsService.Update(x => x.Screen = value); };
+            ScreenOptions.Children.Add(rb);
+        }
+    }
+
+    void OnDisplaysChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>
+    {
+        BuildScreenOptions();
+        LoadValues();
+    });
 
     static SolidColorBrush Hex(string hex)
     {
@@ -183,6 +212,24 @@ public partial class SettingsWindow : Window
         s.PrivacyConnector = PrivacyToggle.IsChecked == true;
         s.MeetingsConnector = MeetingsToggle.IsChecked == true;
     });
+
+    async void SaveIcs_Click(object sender, RoutedEventArgs e)
+    {
+        var url = IcsBox.Text.Trim();
+        SettingsService.Update(s => s.MeetingsIcsUrl = url.Length == 0 ? null : url);
+        if (url.Length == 0)
+        {
+            IcsStatus.Text = "Sin enlace: solo se usa Outlook clásico.";
+            return;
+        }
+
+        IcsStatus.Text = "Revisando el calendario…";
+        // el conector baja el .ics al cambiar el ajuste; se espera un poco para mostrar el resultado
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        IcsStatus.Text = Connectors.MeetingsConnector.LastIcsError is { } err
+            ? $"No se pudo leer: {err}"
+            : "Listo. Se revisa cada 10 minutos.";
+    }
 
     // ---------- general ----------
 

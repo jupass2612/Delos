@@ -1,23 +1,32 @@
 using System.Globalization;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
+using Delos.Calendar;
 using Delos.Models;
 using Delos.Services;
 using static Delos.Interop.NativeMethods;
 
 namespace Delos.Connectors;
 
-// juntas próximas desde Outlook clásico (solo si ya está abierto)
-// con el Outlook nuevo no hay forma de leerlo, entonces no hace nada
+// juntas próximas de dos fuentes:
+// - el enlace .ics publicado del calendario (sirve con el Outlook nuevo)
+// - Outlook clásico, si ya está abierto
 public sealed partial class MeetingsConnector : Connector
 {
     const int CalendarFolder = 9; // olFolderCalendar
     static readonly TimeSpan Ahead = TimeSpan.FromMinutes(15);
     static readonly TimeSpan Grace = TimeSpan.FromMinutes(10);
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
+    readonly DispatcherTimer _icsTimer = new() { Interval = TimeSpan.FromMinutes(10) };
     readonly HashSet<string> _shown = new();
+
+    // ultima descarga del .ics
+    List<Meeting> _icsMeetings = new();
+    string? _icsUrl;
 
     [GeneratedRegex(@"https://teams\.microsoft\.com/l/meetup-join/[^\s<>""]+", RegexOptions.IgnoreCase)]
     private static partial Regex TeamsLink();
@@ -25,38 +34,87 @@ public sealed partial class MeetingsConnector : Connector
     public MeetingsConnector(ActivityStore store) : base(store)
     {
         _timer.Tick += (_, _) => Check();
+        _icsTimer.Tick += async (_, _) => await RefreshIcsAsync();
+        SettingsService.Changed += OnSettingsChanged;
     }
 
     protected override void Start()
     {
         _timer.Start();
+        _icsTimer.Start();
+        _ = RefreshIcsAsync();
         Check();
     }
 
     protected override void Stop()
     {
         _timer.Stop();
+        _icsTimer.Stop();
         foreach (var id in _shown) Store.Remove(id);
         _shown.Clear();
     }
 
+    // si cambian el enlace se baja de nuevo
+    void OnSettingsChanged()
+    {
+        if (Running && SettingsService.Current.MeetingsIcsUrl != _icsUrl) _ = RefreshIcsAsync();
+    }
+
+    async Task RefreshIcsAsync()
+    {
+        _icsUrl = SettingsService.Current.MeetingsIcsUrl;
+        if (string.IsNullOrWhiteSpace(_icsUrl))
+        {
+            _icsMeetings = new();
+            return;
+        }
+
+        try
+        {
+            // Outlook lo publica como webcal://
+            var url = _icsUrl.Trim().Replace("webcal://", "https://", StringComparison.OrdinalIgnoreCase);
+            var text = await Http.GetStringAsync(url);
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            _icsMeetings = Ics.Expand(text, today, today.AddDays(1)).Where(m => !m.AllDay).ToList();
+            LastIcsError = null;
+        }
+        catch (Exception ex)
+        {
+            // se queda con la ultima lista buena
+            LastIcsError = ex.Message;
+        }
+        if (Running) Check();
+    }
+
+    // para mostrarlo en Ajustes
+    public static string? LastIcsError { get; private set; }
+
     void Check()
     {
+        var now = DateTime.Now;
+        var upcoming = _icsMeetings
+            .Where(m => m.Start >= now - Grace && m.Start <= now + Ahead)
+            .Select(m => (Key: $"{m.Title}|{m.Start:yyyyMMddHHmm}", m.Title, m.Start, m.JoinUrl))
+            .Concat(OutlookMeetings())
+            // la misma junta puede venir de las dos fuentes
+            .GroupBy(m => m.Key)
+            .Select(g => g.OrderByDescending(m => m.JoinUrl != null).First())
+            .ToList();
+
         var current = new HashSet<string>();
-        foreach (var m in UpcomingMeetings())
+        foreach (var m in upcoming)
         {
             var id = $"meet-{m.Key.GetHashCode():X}";
             current.Add(id);
 
-            var mins = (int)Math.Ceiling((m.Start - DateTime.Now).TotalMinutes);
-            var when = mins > 0 ? $"en {mins} min" : "ahora";
+            var mins = (int)Math.Ceiling((m.Start - now).TotalMinutes);
             var url = m.JoinUrl;
 
             Store.UpsertLocal(new ActivityRequest
             {
                 Id = id,
-                Title = m.Subject,
-                Subtitle = when,
+                Title = m.Title,
+                Subtitle = mins > 0 ? $"en {mins} min" : "ahora",
                 Glyph = "E714",
                 Source = "delos.juntas",
                 Kind = ActivityKinds.Meeting,
@@ -74,11 +132,9 @@ public sealed partial class MeetingsConnector : Connector
         _shown.UnionWith(current);
     }
 
-    sealed record Meeting(string Key, string Subject, DateTime Start, string? JoinUrl);
-
-    static List<Meeting> UpcomingMeetings()
+    static List<(string Key, string Title, DateTime Start, string? JoinUrl)> OutlookMeetings()
     {
-        var list = new List<Meeting>();
+        var list = new List<(string, string, DateTime, string?)>();
         object? outlook = null;
         try
         {
@@ -108,7 +164,7 @@ public sealed partial class MeetingsConnector : Connector
                     try { url = TeamsLink().Match((string)(item.Body ?? "")).Value is { Length: > 0 } u ? u : null; }
                     catch { /* algunas politicas bloquean leer el cuerpo */ }
 
-                    list.Add(new Meeting($"{subject}|{start:O}", subject, start, url));
+                    list.Add(($"{subject}|{start:yyyyMMddHHmm}", subject, start, url));
                 }
                 catch { }
                 item = found.GetNext();

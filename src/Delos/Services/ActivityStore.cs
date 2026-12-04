@@ -42,6 +42,16 @@ public sealed class ActivityStore
         var id = string.IsNullOrWhiteSpace(r.Id) ? Guid.NewGuid().ToString("N")[..8] : r.Id.Trim();
         var item = Items.FirstOrDefault(a => a.Id == id);
 
+        // la misma junta puede llegar de Cronos y del conector de Delos: se juntan en una
+        if (item is null && string.Equals(r.Kind, ActivityKinds.Meeting, StringComparison.OrdinalIgnoreCase)
+            && Items.FirstOrDefault(a => a.Kind == ActivityKinds.Meeting && string.Equals(a.Title, r.Title, StringComparison.OrdinalIgnoreCase)) is { } twin)
+        {
+            item = twin;
+            id = twin.Id;
+            // no pierde el boton Unirme si el que llega no lo trae
+            if (r.Actions is { Count: 0 }) r.Actions = null;
+        }
+
         if (item is null)
         {
             if (string.IsNullOrWhiteSpace(r.Title)) return null;
@@ -60,6 +70,7 @@ public sealed class ActivityStore
             item.Actions = r.Actions.Where(a => !string.IsNullOrWhiteSpace(a.Label)).Take(3)
                 .Select(a => new ActivityAction { Id = string.IsNullOrWhiteSpace(a.Id) ? a.Label : a.Id, Label = a.Label }).ToList();
         item.UpdatedAt = DateTime.Now;
+        item.Revision++;
 
         Reorder(item);
 
@@ -91,11 +102,12 @@ public sealed class ActivityStore
         var action = item?.Actions.FirstOrDefault(a => a.Id == actionId);
         if (item is null || action is null) return;
 
+        var before = item.Revision;
         if (item.LocalHandler is { } local) local(action.Id);
         else ActionInvoked?.Invoke(item, action);
 
-        // al tocar un boton el aviso ya se atendio; si la app quiere seguir mostrando algo, lo vuelve a mandar
-        Remove(item.Id);
+        // al tocar un boton el aviso ya se atendio; si el handler lo volvio a mandar (ej. +5 min) se queda
+        if (item.Revision == before) Remove(item.Id);
     }
 
     public bool Remove(string id) => Remove(id, notify: true);

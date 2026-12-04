@@ -12,6 +12,7 @@ public partial class DelosDialog : Window
 {
     // iconos de 24x24 estilo lucide
     const string UpdateIcon = "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5";
+    const string TimerIcon = "M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16z";
     const string AlertIcon = "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z";
 
     string? _linkUrl;
@@ -57,6 +58,27 @@ public partial class DelosDialog : Window
         // en errores el boton va a 16 del bloque de codigo
         ((FrameworkElement)d.PrimaryBtn.Parent).Margin = new Thickness(0, 16, 0, 0);
         return d.ShowModal();
+    }
+
+    // minutos para el temporizador; null = cancelado
+    public static int? AskMinutes()
+    {
+        var d = new DelosDialog();
+        d.SetIcon(TimerIcon, danger: false);
+        d.TitleText.Text = "Temporizador";
+        d.MessageText.Text = "¿Cuántos minutos? (de 1 a 600)";
+        d.InputBox.Visibility = Visibility.Visible;
+        d.InputBox.Text = "30";
+        d.SecondaryBtn.Content = "Cancelar";
+        d.PrimaryBtn.Content = "Iniciar";
+        d.Loaded += (_, _) =>
+        {
+            d.Activate();
+            d.InputBox.Focus();
+            d.InputBox.SelectAll();
+        };
+        if (!d.ShowModal()) return null;
+        return int.TryParse(d.InputBox.Text.Trim(), out var m) && m is >= 1 and <= 600 ? m : null;
     }
 
     public static void About(string version)

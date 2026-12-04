@@ -46,6 +46,8 @@ Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 | Cerrar la isla | Quita el cursor, o `Ctrl+Alt+Espacio` |
 | Ocultar / mostrar | `Ctrl+Alt+D` |
 | Ajustes | `Ctrl+Alt+,` o clic derecho → *Ajustes* |
+| Temporizador | Clic derecho → *Temporizador* → 5 a 45 min u *Otro tiempo…* |
+| Elegir pantalla | *Ajustes → General → Pantalla*: principal, donde trabajas o una específica |
 | Menú desde la bandeja | Clic en el icono de Delos junto al reloj |
 | Buscar actualizaciones | Clic derecho en la isla abierta → *Buscar actualizaciones* |
 | Salir | Clic derecho en la isla abierta → *Salir de Delos* |
@@ -65,7 +67,9 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Descargas | Progreso y "Descarga lista" con *Abrir* / *Mostrar* | Archivos `.crdownload` / `.part` en tu carpeta Descargas |
 | Bluetooth | Dispositivo conectado o desconectado | Dispositivos Bluetooth emparejados |
 | Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
-| Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | Outlook clásico abierto (el Outlook nuevo no se puede leer) |
+| Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | El enlace `.ics` publicado de tu calendario (sirve con el Outlook nuevo) o el Outlook clásico abierto |
+
+Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios compartidos → *Publicar un calendario*, copia el enlace ICS y pégalo en *Ajustes → Conectores*. Si Cronos manda la misma junta, la isla la junta en una sola.
 
 ## Temas
 
@@ -184,7 +188,6 @@ src/Delos
 
 ## Siguientes pasos
 
-- Soporte multi-monitor (elegir pantalla)
 - Conectar Cronos con Delos.Client
 - Notificaciones de cualquier app (requiere identidad de paquete)
 - Bandeja de archivos para arrastrar y soltar

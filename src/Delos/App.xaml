@@ -338,6 +338,31 @@
             </Setter>
         </Style>
 
+        <!-- caja de texto: 40 px, radio 8, foco con el acento -->
+        <Style x:Key="TextInput" TargetType="TextBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" CornerRadius="8" Padding="12,0" BorderThickness="1"
+                                Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource SecondaryBorder}">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="LinkText" TargetType="Hyperlink">
             <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
             <Setter Property="TextDecorations" Value="{x:Null}"/>

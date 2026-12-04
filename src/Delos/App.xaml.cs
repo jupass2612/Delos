@@ -105,7 +105,8 @@ public partial class App : Application
 
         Updates = new UpdateService(store, Dispatcher);
 
-        var island = new IslandWindow(media, store, Updates);
+        var timer = new TimerService(store);
+        var island = new IslandWindow(media, store, Updates, timer);
         island.Show();
 
         try { _tray = new TrayService(island.Menu, () => new System.Windows.Interop.WindowInteropHelper(island).Handle); }

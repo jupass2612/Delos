@@ -51,6 +51,10 @@
                     <Hyperlink x:Name="Link" Style="{StaticResource LinkText}" Click="Link_Click"><Run x:Name="LinkRun"/></Hyperlink>
                 </TextBlock>
 
+                <!-- campo para escribir (temporizador) -->
+                <TextBox x:Name="InputBox" Style="{StaticResource TextInput}" Margin="0,16,0,0" Visibility="Collapsed"
+                         AutomationProperties.Name="Minutos"/>
+
                 <!-- detalle tecnico (errores) -->
                 <Border x:Name="CodeBox" Margin="0,16,0,0" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
                         Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">

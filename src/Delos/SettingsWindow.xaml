@@ -219,6 +219,18 @@
                     <Border Style="{StaticResource Row}" Margin="0,24,0,0">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Pantalla" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Dónde aparece la isla" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="3" CornerRadius="8"
+                                    Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                                <StackPanel x:Name="ScreenOptions" Orientation="Horizontal"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Carpeta de datos" Style="{StaticResource RowTitle}"/>
                                 <TextBlock x:Name="DataDirText" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
@@ -383,12 +395,25 @@
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Juntas" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Solo Outlook clásico. Con el Outlook nuevo, Cronos ya te avisa de tus juntas en la isla" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Del enlace .ics de tu calendario (sirve con el Outlook nuevo) o del Outlook clásico abierto" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
                             <CheckBox x:Name="MeetingsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                       AutomationProperties.Name="Juntas" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="Enlace del calendario (.ics)" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Outlook → Configuración → Calendario → Calendarios compartidos → Publicar un calendario" Style="{StaticResource RowDesc}"/>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="IcsBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Enlace del calendario"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveIcs_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="IcsStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Actualizaciones -->
