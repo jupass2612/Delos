@@ -1,4 +1,6 @@
+using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Delos.Services;
 using Velopack;
 
@@ -19,7 +21,37 @@ public partial class App : Application
 
         var app = new App();
         app.InitializeComponent();
+        app.HookCrashLog();
         app.Run();
+    }
+
+    // cualquier error no controlado queda en %APPDATA%\Delos\crash.log
+    void HookCrashLog()
+    {
+        DispatcherUnhandledException += (_, e) =>
+        {
+            LogCrash("UI", e.Exception);
+            MessageBox.Show($"Delos tuvo un error y se va a cerrar.\n\n{e.Exception.Message}\n\nDetalle en:\n{AppPaths.CrashLog}",
+                "Delos", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => LogCrash("AppDomain", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            // en tareas sueltas solo se registra, no se cierra
+            LogCrash("Task", e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    static void LogCrash(string source, Exception? ex)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.DataDir);
+            File.AppendAllText(AppPaths.CrashLog,
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] v{UpdateService.CurrentVersion} ({source})\n{ex}\n\n");
+        }
+        catch { }
     }
 
     protected override async void OnStartup(StartupEventArgs e)

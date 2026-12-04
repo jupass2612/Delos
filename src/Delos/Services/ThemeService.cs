@@ -47,8 +47,7 @@ public static class ThemeService
             Button: "#FF7675", ButtonFg: "#2F3640", Shadow: false),
     };
 
-    static readonly string ConfigPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Delos", "settings.json");
+    static string ConfigPath => AppPaths.Settings;
 
     public static IslandTheme Current { get; private set; } = All[0];
     public static event Action<IslandTheme>? Changed;
@@ -62,6 +61,13 @@ public static class ThemeService
         string? key = null;
         try
         {
+            // se jala la config de la ruta vieja si existe
+            if (!File.Exists(ConfigPath) && File.Exists(AppPaths.LegacySettings))
+            {
+                Directory.CreateDirectory(AppPaths.DataDir);
+                File.Copy(AppPaths.LegacySettings, ConfigPath);
+            }
+
             if (File.Exists(ConfigPath))
                 key = JsonDocument.Parse(File.ReadAllText(ConfigPath)).RootElement.GetProperty("theme").GetString();
         }

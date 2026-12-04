@@ -34,6 +34,8 @@ Descarga `Delos-win-Setup.exe` del [último release](https://github.com/jupass26
 
 Delos se actualiza solo: busca versiones nuevas al abrir y cada 6 horas, las descarga en segundo plano y te avisa en la isla. La actualización se instala al reiniciar Delos, o al momento con clic derecho → *Actualizar y reiniciar*.
 
+Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
+
 > Las actualizaciones solo funcionan en la versión instalada. Con `dotnet run` la isla corre normal pero no busca updates.
 
 ## Uso
@@ -54,7 +56,7 @@ Delos se actualiza solo: busca versiones nuevas al abrir y cada 6 horas, las des
 
 ## Temas
 
-Clic derecho en la isla abierta → *Tema*. El tema elegido se guarda en `%LOCALAPPDATA%\Delos\settings.json`.
+Clic derecho en la isla abierta → *Tema*. El tema elegido se guarda en `%APPDATA%\Delos\settings.json`.
 
 | Tema | Fondo | Acento | Estilo |
 |---|---|---|---|
