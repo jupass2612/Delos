@@ -19,3 +19,7 @@ publish/
 ## Windows
 Thumbs.db
 desktop.ini
+
+## Velopack
+Releases/
+publish/

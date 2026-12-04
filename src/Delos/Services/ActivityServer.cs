@@ -57,7 +57,7 @@ public sealed class ActivityServer : IDisposable
             switch (req.HttpMethod, root, parts.Length)
             {
                 case ("GET", "health", 1):
-                    await WriteAsync(res, 200, new { ok = true, app = "Delos", version = "0.1.0" });
+                    await WriteAsync(res, 200, new { ok = true, app = "Delos", version = UpdateService.CurrentVersion });
                     break;
 
                 case ("GET", "activities", 1):

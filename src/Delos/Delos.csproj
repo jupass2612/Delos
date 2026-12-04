@@ -12,6 +12,18 @@
     <RootNamespace>Delos</RootNamespace>
     <AssemblyName>Delos</AssemblyName>
     <Version>0.1.0</Version>
+    <!-- Main propio para que Velopack corra antes que WPF -->
+    <StartupObject>Delos.App</StartupObject>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- vpk debe ser la misma version (ver .github/workflows/release.yml) -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
 
 </Project>

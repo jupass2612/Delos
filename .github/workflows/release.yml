@@ -1,0 +1,44 @@
+# publica una version nueva de Delos con Velopack
+# se dispara al subir un tag tipo v0.2.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      VPK_VERSION: 1.2.161   # igual que el paquete Velopack del csproj
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Version desde el tag
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+
+      - name: Publish
+        run: dotnet publish src/Delos/Delos.csproj -c Release -r win-x64 --self-contained false -o publish -p:Version=${{ env.VERSION }}
+
+      - name: Instalar vpk
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      # baja el release anterior para generar el delta (update chiquito)
+      - name: Bajar release anterior
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+
+      # --framework instala el runtime de .NET 8 desktop si no lo tienen
+      - name: Empaquetar
+        run: vpk pack -u Delos -v ${{ env.VERSION }} -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop
+
+      - name: Subir a GitHub Releases
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish --releaseName "Delos ${{ env.VERSION }}" --tag v${{ env.VERSION }} --token ${{ secrets.GITHUB_TOKEN }}

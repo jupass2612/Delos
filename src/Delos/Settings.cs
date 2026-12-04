@@ -20,4 +20,7 @@ internal static class Settings
 
     // si una actividad llega a 100% y no trae ttl, se quita sola
     public const int DoneTtlSeconds = 5;
+
+    // cada cuanto se buscan actualizaciones
+    public const int UpdateCheckHours = 6;
 }

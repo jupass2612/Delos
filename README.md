@@ -28,6 +28,14 @@ dotnet run --project src\Delos -c Release
 
 O abre `Delos.sln` en Visual Studio 2022 y dale F5.
 
+## Instalar
+
+Descarga `Delos-win-Setup.exe` del [último release](https://github.com/jupass2612/Delos/releases/latest) y ejecútalo. Si no tienes el runtime de .NET 8 Desktop, el instalador lo baja.
+
+Delos se actualiza solo: busca versiones nuevas al abrir y cada 6 horas, las descarga en segundo plano y te avisa en la isla. La actualización se instala al reiniciar Delos, o al momento con clic derecho → *Actualizar y reiniciar*.
+
+> Las actualizaciones solo funcionan en la versión instalada. Con `dotnet run` la isla corre normal pero no busca updates.
+
 ## Uso
 
 | Acción | Cómo |
@@ -35,6 +43,7 @@ O abre `Delos.sln` en Visual Studio 2022 y dale F5.
 | Abrir la isla | Deja el cursor quieto encima, o `Ctrl+Alt+Espacio` |
 | Cerrar la isla | Quita el cursor, o `Ctrl+Alt+Espacio` |
 | Ocultar / mostrar | `Ctrl+Alt+D` |
+| Buscar actualizaciones | Clic derecho en la isla abierta → *Buscar actualizaciones* |
 | Salir | Clic derecho en la isla abierta → *Salir de Delos* |
 
 ### Estados
@@ -113,6 +122,27 @@ await http.PostAsJsonAsync("http://localhost:4510/activities", new
 });
 ```
 
+## Publicar una versión nueva
+
+Las versiones se publican con [Velopack](https://velopack.io) desde GitHub Actions (`.github/workflows/release.yml`). Solo hay que subir un tag:
+
+```cmd
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+El workflow compila, empaqueta con `vpk`, genera el delta contra la versión anterior y crea el release en GitHub. Las islas instaladas lo detectan solas.
+
+Para empaquetar a mano en tu PC:
+
+```cmd
+dotnet tool install -g vpk --version 1.2.161
+dotnet publish src\Delos -c Release -r win-x64 --self-contained false -o publish -p:Version=0.2.0
+vpk pack -u Delos -v 0.2.0 -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop
+```
+
+El instalador queda en la carpeta `Releases`.
+
 ## Estructura
 
 ```
@@ -126,7 +156,8 @@ src/Delos
     ├── ActivityServer.cs    API HTTP local
     ├── ActivityStore.cs     guarda las actividades y sus ttl
     ├── MediaService.cs      música del sistema (GSMTC)
-    └── ThemeService.cs      temas y config guardada
+    ├── ThemeService.cs      temas y config guardada
+    └── UpdateService.cs     actualizaciones con Velopack
 ```
 
 ## Siguientes pasos

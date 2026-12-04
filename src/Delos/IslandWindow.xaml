@@ -23,6 +23,10 @@
                     <Separator/>
                     <MenuItem Header="Ocultar" InputGestureText="Ctrl+Alt+D" Click="HideMenu_Click"/>
                     <Separator/>
+                    <MenuItem x:Name="VersionMenu" Header="Delos" IsEnabled="False"/>
+                    <MenuItem Header="Buscar actualizaciones" Click="CheckUpdates_Click"/>
+                    <MenuItem x:Name="ApplyUpdateMenu" Header="Actualizar y reiniciar" Click="ApplyUpdate_Click" Visibility="Collapsed"/>
+                    <Separator/>
                     <MenuItem Header="Salir de Delos" Click="ExitMenu_Click"/>
                 </ContextMenu>
             </Border.ContextMenu>

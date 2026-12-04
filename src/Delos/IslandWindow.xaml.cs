@@ -37,6 +37,7 @@ public partial class IslandWindow : Window
 
     readonly MediaService _media;
     readonly ActivityStore _store;
+    readonly UpdateService _updates;
 
     // el timer de dwell solo corre mientras el cursor esta encima
     readonly DispatcherTimer _dwellTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
@@ -56,10 +57,11 @@ public partial class IslandWindow : Window
     WinEventProc? _foregroundProc;
     IntPtr _foregroundHook;
 
-    public IslandWindow(MediaService media, ActivityStore store)
+    public IslandWindow(MediaService media, ActivityStore store, UpdateService updates)
     {
         _media = media;
         _store = store;
+        _updates = updates;
 
         InitializeComponent();
         ActivitiesList.ItemsSource = _store.Items;
@@ -71,6 +73,8 @@ public partial class IslandWindow : Window
         _expandedWatch.Tick += ExpandedWatchTick;
 
         BuildThemeMenu();
+        _updates.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateUpdateMenu));
+        UpdateUpdateMenu();
         ThemeService.Changed += OnThemeChanged;
         OnThemeChanged(ThemeService.Current);
 
@@ -420,6 +424,15 @@ public partial class IslandWindow : Window
     void Prev_Click(object sender, RoutedEventArgs e) => _ = _media.PreviousAsync();
     void PlayPause_Click(object sender, RoutedEventArgs e) => _ = _media.PlayPauseAsync();
     void Next_Click(object sender, RoutedEventArgs e) => _ = _media.NextAsync();
+
+    void UpdateUpdateMenu()
+    {
+        VersionMenu.Header = $"Delos {_updates.VersionText}";
+        ApplyUpdateMenu.Visibility = _updates.HasPending ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void CheckUpdates_Click(object sender, RoutedEventArgs e) => _ = _updates.CheckAsync(silent: false);
+    void ApplyUpdate_Click(object sender, RoutedEventArgs e) => _updates.ApplyNow();
 
     void HideMenu_Click(object sender, RoutedEventArgs e) => ToggleHidden();
     void ExitMenu_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
