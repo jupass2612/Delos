@@ -5,9 +5,12 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using Delos.Interop;
+using Delos.Dialogs;
 using Delos.Services;
+using System.Windows.Controls.Primitives;
 using Microsoft.Win32;
 using static Delos.Interop.NativeMethods;
 
@@ -73,6 +76,11 @@ public partial class IslandWindow : Window
         _expandedWatch.Tick += ExpandedWatchTick;
 
         BuildThemeMenu();
+
+        // tooltips centrados abajo del boton
+        PrevBtn.ToolTip = CenteredTip("Anterior");
+        PlayBtn.ToolTip = CenteredTip("Reproducir");
+        NextBtn.ToolTip = CenteredTip("Siguiente");
         _updates.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateUpdateMenu));
         UpdateUpdateMenu();
         ThemeService.Changed += OnThemeChanged;
@@ -378,6 +386,7 @@ public partial class IslandWindow : Window
             MediaArtist.Text = _media.Artist ?? "";
             SetArt(MediaArt, _media.Art);
             PlayPauseGlyph.Text = _media.IsPlaying ? Glyphs.Pause : Glyphs.Play;
+            if (PlayBtn.ToolTip is ToolTip tip) tip.Content = _media.IsPlaying ? "Pausar" : "Reproducir";
         }
 
         var n = _store.Items.Count;
@@ -401,10 +410,32 @@ public partial class IslandWindow : Window
     {
         foreach (var t in ThemeService.All)
         {
-            var item = new MenuItem { Header = t.Name, Tag = t, IsCheckable = true };
+            var item = new MenuItem { Header = t.Name, Tag = t, Icon = ThemeSwatch(t) };
             item.Click += (_, _) => ThemeService.Apply(t);
             ThemeMenu.Items.Add(item);
         }
+    }
+
+    // dos circulos encimados: fondo del tema + acento
+    static FrameworkElement ThemeSwatch(IslandTheme t)
+    {
+        var bg = (Color)ColorConverter.ConvertFromString(t.Bg);
+        var dark = bg.R + bg.G + bg.B < 384;
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        panel.Children.Add(new Ellipse
+        {
+            Width = 12, Height = 12,
+            Fill = new SolidColorBrush(bg),
+            // los temas oscuros llevan borde para que se vea sobre el menu
+            Stroke = dark ? new SolidColorBrush(Color.FromRgb(0x5A, 0x63, 0x66)) : null,
+            StrokeThickness = 1,
+        });
+        panel.Children.Add(new Ellipse
+        {
+            Width = 12, Height = 12, Margin = new Thickness(-4, 0, 0, 0),
+            Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(t.Accent)),
+        });
+        return panel;
     }
 
     void OnThemeChanged(IslandTheme theme)
@@ -427,12 +458,31 @@ public partial class IslandWindow : Window
 
     void UpdateUpdateMenu()
     {
-        VersionMenu.Header = $"Delos {_updates.VersionText}";
+        TitleMenuItem.InputGestureText = _updates.VersionText;
         ApplyUpdateMenu.Visibility = _updates.HasPending ? Visibility.Visible : Visibility.Collapsed;
+        ApplyUpdateMenu.Header = $"Actualizar a v{_updates.PendingVersion}";
     }
 
     void CheckUpdates_Click(object sender, RoutedEventArgs e) => _ = _updates.CheckAsync(silent: false);
-    void ApplyUpdate_Click(object sender, RoutedEventArgs e) => _updates.ApplyNow();
+
+    void ApplyUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updates.PendingVersion is { } v && DelosDialog.ConfirmUpdate(v))
+            _updates.ApplyNow();
+    }
+
+    void About_Click(object sender, RoutedEventArgs e) => DelosDialog.About(_updates.VersionText);
+
+    static ToolTip CenteredTip(string text)
+    {
+        var tip = new ToolTip { Content = text, Placement = PlacementMode.Custom };
+        // centrado y 10 px abajo (4 de margen de la sombra)
+        tip.CustomPopupPlacementCallback = (popup, target, _) => new[]
+        {
+            new CustomPopupPlacement(new Point((target.Width - popup.Width) / 2, target.Height + 6), PopupPrimaryAxis.Horizontal)
+        };
+        return tip;
+    }
 
     void HideMenu_Click(object sender, RoutedEventArgs e) => ToggleHidden();
     void ExitMenu_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();

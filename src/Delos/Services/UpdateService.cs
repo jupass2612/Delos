@@ -29,6 +29,7 @@ public sealed class UpdateService
     // con dotnet run no esta instalada, ahi no hay updates
     public bool IsInstalled => _mgr.IsInstalled;
     public bool HasPending => _pending is not null;
+    public string? PendingVersion => _pending?.TargetFullRelease.Version.ToString();
     public event Action? StateChanged;
 
     public static string CurrentVersion =>

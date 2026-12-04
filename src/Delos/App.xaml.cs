@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Delos.Dialogs;
 using Delos.Services;
 using Velopack;
 
@@ -31,8 +32,14 @@ public partial class App : Application
         DispatcherUnhandledException += (_, e) =>
         {
             LogCrash("UI", e.Exception);
-            MessageBox.Show($"Delos tuvo un error y se va a cerrar.\n\n{e.Exception.Message}\n\nDetalle en:\n{AppPaths.CrashLog}",
-                "Delos", MessageBoxButton.OK, MessageBoxImage.Error);
+            e.Handled = true;
+
+            // si el aviso mismo truena, no se encadenan avisos
+            if (_crashShown) { Shutdown(); return; }
+            _crashShown = true;
+
+            if (DelosDialog.CrashError(e.Exception, AppPaths.CrashLog)) Restart();
+            else Shutdown();
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => LogCrash("AppDomain", e.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, e) =>
@@ -41,6 +48,27 @@ public partial class App : Application
             LogCrash("Task", e.Exception);
             e.SetObserved();
         };
+    }
+
+    bool _crashShown;
+
+    // abre una instancia nueva y cierra esta
+    public void Restart()
+    {
+        ReleaseSingleInstance();
+        try
+        {
+            if (Environment.ProcessPath is { } exe)
+                System.Diagnostics.Process.Start(exe);
+        }
+        catch { }
+        Shutdown();
+    }
+
+    void ReleaseSingleInstance()
+    {
+        try { _mutex?.ReleaseMutex(); } catch { }
+        _mutex = null;
     }
 
     static void LogCrash(string source, Exception? ex)
@@ -97,7 +125,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _server?.Dispose();
-        _mutex?.ReleaseMutex();
+        ReleaseSingleInstance();
         base.OnExit(e);
     }
 }

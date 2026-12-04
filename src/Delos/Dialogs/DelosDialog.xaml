@@ -1,0 +1,92 @@
+<Window x:Class="Delos.Dialogs.DelosDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Delos"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen" Topmost="True" ShowInTaskbar="True"
+        FontFamily="{StaticResource UiFont}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <!-- margen = espacio para la sombra -->
+    <Border Margin="24,16,24,40" Width="340" CornerRadius="12"
+            Background="{DynamicResource IslandBg}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
+            Effect="{StaticResource WindowShadow}">
+        <StackPanel>
+
+            <!-- barra de titulo propia -->
+            <Grid Height="40" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="14" Height="6" CornerRadius="3" Background="{DynamicResource Accent}" Margin="16,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TitleBarText" Grid.Column="1" Text="Delos" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Style="{StaticResource TitleBarButton}" Margin="0,0,4,0" AutomationProperties.Name="Cerrar" Click="Close_Click">
+                    <Viewbox Width="12" Height="12">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M6 6l12 12M18 6L6 18" Style="{StaticResource IconStroke}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </Grid>
+
+            <!-- aviso / confirmacion / error -->
+            <StackPanel x:Name="MessagePanel" Margin="24,8,24,24">
+                <Border x:Name="IconChip" Width="40" Height="40" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource IslandChip}">
+                    <Viewbox Width="20" Height="20">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="IconPath" Style="{StaticResource IconStroke}" Stroke="{DynamicResource Accent}"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <TextBlock x:Name="TitleText" Margin="0,16,0,0" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="MessageText" Margin="0,6,0,0" FontSize="13" LineHeight="19.5"
+                           Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LinkLine" Margin="0,6,0,0" FontSize="13" FontWeight="Medium" Visibility="Collapsed">
+                    <Hyperlink x:Name="Link" Style="{StaticResource LinkText}" Click="Link_Click"><Run x:Name="LinkRun"/></Hyperlink>
+                </TextBlock>
+
+                <!-- detalle tecnico (errores) -->
+                <Border x:Name="CodeBox" Margin="0,16,0,0" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                        Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock x:Name="CodeText" FontFamily="JetBrains Mono, Cascadia Mono, Consolas" FontSize="11" LineHeight="17.6"
+                                   Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="CodePath" FontFamily="JetBrains Mono, Cascadia Mono, Consolas" FontSize="11" LineHeight="17.6"
+                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                    <Button x:Name="SecondaryBtn" Style="{StaticResource SecondaryButton}" Click="Secondary_Click"/>
+                    <Button x:Name="PrimaryBtn" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="Primary_Click" IsDefault="True"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- acerca de -->
+            <StackPanel x:Name="AboutPanel" Margin="24,16,24,24" Visibility="Collapsed" HorizontalAlignment="Center">
+                <Border Width="64" Height="64" CornerRadius="16" HorizontalAlignment="Center"
+                        Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                    <Border Width="34" Height="12" CornerRadius="6" Background="{DynamicResource Accent}"/>
+                </Border>
+                <TextBlock Text="Delos" Margin="0,16,0,0" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Isla dinámica para Windows" Margin="0,4,0,0" FontSize="13" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                <TextBlock x:Name="AboutVersion" Margin="0,4,0,0" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                    <TextBlock FontSize="13" FontWeight="Medium">
+                        <Hyperlink Style="{StaticResource LinkText}" NavigateUri="https://github.com/jupass2612/Delos" Click="Uri_Click">GitHub</Hyperlink>
+                    </TextBlock>
+                    <TextBlock FontSize="13" FontWeight="Medium" Margin="16,0,0,0">
+                        <Hyperlink Style="{StaticResource LinkText}" NavigateUri="https://github.com/jupass2612/Delos/releases" Click="Uri_Click">Versiones</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+                <Button Content="Cerrar" Style="{StaticResource SecondaryButton}" Padding="24,0" Margin="0,16,0,0" HorizontalAlignment="Center" Click="Close_Click" IsCancel="True"/>
+            </StackPanel>
+
+        </StackPanel>
+    </Border>
+</Window>
