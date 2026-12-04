@@ -209,7 +209,15 @@ public partial class SettingsWindow : Window
         {
             using var http = new HttpClient();
             await http.PostAsJsonAsync($"http://localhost:{Settings.ApiPort}/activities",
-                new { id = "delos-test", title = "Prueba de Delos", subtitle = "Live Activity", progress = 0.6, ttl = 6 });
+                new
+                {
+                    id = "delos-test",
+                    title = "Prueba de Delos",
+                    subtitle = "Toca un botón para cerrarla",
+                    progress = 0.6,
+                    actions = new[] { new { id = "ok", label = "Listo" }, new { id = "later", label = "Después" } },
+                    ttl = 30,
+                });
         }
         catch
         {
