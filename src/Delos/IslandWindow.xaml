@@ -79,11 +79,11 @@
                 Width="132" Height="34" CornerRadius="17"
                 Background="{DynamicResource IslandBg}"
                 BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
-                MouseEnter="Pill_MouseEnter"
+                MouseEnter="Pill_MouseEnter" ContextMenuOpening="Pill_ContextMenuOpening"
                 AllowDrop="True" DragEnter="Pill_DragEnter" DragOver="Pill_DragOver" DragLeave="Pill_DragLeave" Drop="Pill_Drop">
 
             <Border.ContextMenu>
-                <ContextMenu x:Name="IslandMenu">
+                <ContextMenu x:Name="IslandMenu" Closed="IslandMenu_Closed">
                     <!-- encabezado: clic abre Acerca de -->
                     <MenuItem x:Name="TitleMenuItem" Style="{StaticResource MenuTitleItem}" Click="About_Click"/>
                     <Separator/>

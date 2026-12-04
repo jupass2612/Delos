@@ -820,6 +820,17 @@ public partial class IslandWindow : Window
         menu.IsOpen = true;
     }
 
+    // el menu solo se cierra al hacer clic afuera si la isla esta al frente;
+    // como la isla no toma el foco, se activa justo antes de abrirlo (despues el menu parpadea)
+    void Pill_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        EndDodge();
+        EnableKeyboard();
+    }
+
+    // al cerrarse regresa el foco a tu app
+    void IslandMenu_Closed(object sender, RoutedEventArgs e) => DisableKeyboard();
+
     void MicMenu_Click(object sender, RoutedEventArgs e) => MicConnector.Toggle();
     void ColorMenu_Click(object sender, RoutedEventArgs e) => _picker.Start();
 
