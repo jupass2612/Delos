@@ -12,6 +12,7 @@ public partial class App : Application
     Mutex? _mutex;
     ActivityServer? _server;
     TrayService? _tray;
+    MiniIslandManager? _minis;
     Connectors.ConnectorManager? _connectors;
 
     public UpdateService? Updates { get; private set; }
@@ -110,6 +111,8 @@ public partial class App : Application
         var timer = new TimerService(store);
         var island = new IslandWindow(media, store, Updates, timer);
         island.Show();
+        try { _minis = new MiniIslandManager(island, store); }
+        catch { /* sin mini islas no pasa nada */ }
 
         try { _tray = new TrayService(island.Menu, () => new System.Windows.Interop.WindowInteropHelper(island).Handle); }
         catch { /* sin bandeja la isla sigue igual */ }
@@ -139,6 +142,7 @@ public partial class App : Application
     {
         _server?.Dispose();
         _tray?.Dispose();
+        _minis?.Dispose();
         _connectors?.Dispose();
         ReleaseSingleInstance();
         base.OnExit(e);

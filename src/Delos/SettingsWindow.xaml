@@ -214,7 +214,8 @@
             <Grid Height="410" Margin="32,24,32,32">
 
                 <!-- General -->
-                <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
+                <ScrollViewer x:Name="PageGeneral" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
+                <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="General" Style="{StaticResource SectionTitle}"/>
                     <Border Style="{StaticResource Row}" Margin="0,24,0,0">
                         <Grid>
@@ -226,6 +227,26 @@
                                     Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
                                 <StackPanel x:Name="ScreenOptions" Orientation="Horizontal"/>
                             </Border>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Mini isla en las otras pantallas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Un punto con las marcas; deja el cursor encima y se abre la isla completa ahí" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="MiniToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Mini isla en las otras pantallas" Click="MultiMonitor_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Avisos urgentes en todas las pantallas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Juntas, servidores caídos, builds que fallan y batería baja" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="UrgentToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Avisos urgentes en todas las pantallas" Click="MultiMonitor_Click"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}">
@@ -256,6 +277,7 @@
                         </Grid>
                     </Border>
                 </StackPanel>
+                </ScrollViewer>
 
                 <!-- Apariencia (igual a la propuesta) -->
                 <ScrollViewer x:Name="PageAppearance" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">

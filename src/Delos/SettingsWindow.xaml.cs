@@ -86,6 +86,8 @@ public partial class SettingsWindow : Window
         VisualizerToggle.IsChecked = s.Visualizer;
         CityBox.Text = s.WeatherCity ?? "";
         MicToggle.IsChecked = s.MicConnector;
+        MiniToggle.IsChecked = s.MiniIslands;
+        UrgentToggle.IsChecked = s.UrgentEverywhere;
         UpdateRebootToggle.IsChecked = s.WindowsUpdateConnector;
         ServersToggle.IsChecked = s.ServersConnector;
         GitHubToggle.IsChecked = s.GitHubConnector;
@@ -244,6 +246,12 @@ public partial class SettingsWindow : Window
 
     void VisualizerToggle_Click(object sender, RoutedEventArgs e) =>
         SettingsService.Update(s => s.Visualizer = VisualizerToggle.IsChecked == true);
+
+    void MultiMonitor_Click(object sender, RoutedEventArgs e) => SettingsService.Update(s =>
+    {
+        s.MiniIslands = MiniToggle.IsChecked == true;
+        s.UrgentEverywhere = UrgentToggle.IsChecked == true;
+    });
 
     void SaveServers_Click(object sender, RoutedEventArgs e)
     {

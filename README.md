@@ -83,6 +83,13 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 
 Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios compartidos → *Publicar un calendario*, copia el enlace ICS y pégalo en *Ajustes → Conectores*. Si Cronos manda la misma junta, la isla la junta en una sola.
 
+## Varias pantallas
+
+- La isla principal va en la pantalla que elijas en *Ajustes → General* (principal, una fija o donde trabajas).
+- En las demás pantallas hay una **mini isla**: un punto con las marcas de micrófono silenciado y Bloq Mayús. Si dejas el cursor encima, la isla completa se abre ahí y al cerrarse regresa a su pantalla.
+- Los **avisos urgentes** (juntas, lo que sale en rojo: servidores caídos, builds que fallan, batería baja, temporizador) aparecen 6 s en todas las pantallas.
+- La pantalla completa se revisa por monitor: un video en una pantalla no esconde la isla de las otras.
+
 ## Más atajos
 
 - `Ctrl+Alt+M`: silenciar o activar el micrófono.

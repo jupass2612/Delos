@@ -51,6 +51,10 @@ public sealed class UserSettings
 
     // donde sale la isla: primary, active (donde trabajas) o el nombre de una pantalla (\\.\DISPLAY2)
     public string Screen { get; set; } = "primary";
+
+    // varias pantallas: mini isla en las demas y avisos urgentes en todas
+    public bool MiniIslands { get; set; } = true;
+    public bool UrgentEverywhere { get; set; } = true;
 }
 
 public static class SettingsService

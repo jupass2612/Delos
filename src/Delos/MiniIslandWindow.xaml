@@ -1,0 +1,59 @@
+<Window x:Class="Delos.MiniIslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Delos mini"
+        Width="460" Height="64" Top="0" Left="0"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        FontFamily="{StaticResource UiFont}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <!-- mini isla de las otras pantallas: un punto y las marcas; crece con los avisos urgentes -->
+    <Grid>
+        <Border x:Name="Pill"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
+                Width="64" Height="24" CornerRadius="12"
+                Background="{DynamicResource IslandBg}"
+                BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
+                MouseEnter="Pill_MouseEnter" MouseLeftButtonUp="Pill_Click">
+            <Grid>
+                <!-- reposo -->
+                <StackPanel x:Name="IdleView" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Border x:Name="MicBadge" CornerRadius="7" Height="14" Padding="4,0" Margin="0,0,6,0" Visibility="Collapsed"
+                            Background="{DynamicResource DangerChip}">
+                        <TextBlock Text="&#xEC54;" FontFamily="{StaticResource IconFont}" FontSize="9" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Danger}"/>
+                    </Border>
+                    <Border x:Name="CapsBadge" CornerRadius="4" Height="14" Padding="3,0" Margin="0,0,6,0" Visibility="Collapsed"
+                            BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                        <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="9" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Accent}"/>
+                    </Border>
+                    <Ellipse Width="5" Height="5" Fill="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- aviso urgente -->
+                <Grid x:Name="AlertView" Opacity="0" IsHitTestVisible="False" Margin="5,0,14,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="28"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="28" Height="28" VerticalAlignment="Center">
+                        <Border x:Name="AlertChip" CornerRadius="14" Background="{DynamicResource IslandChip}"/>
+                        <TextBlock x:Name="AlertGlyph" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                   Foreground="{DynamicResource IconBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <TextBlock x:Name="AlertTitle" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}"
+                                   MaxWidth="190" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="AlertSubtitle" FontSize="12" Margin="8,0,0,0"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

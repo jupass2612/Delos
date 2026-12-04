@@ -230,11 +230,30 @@ public partial class IslandWindow : Window
     // pantalla de la ultima ventana en la que trabajaste (modo "donde trabajas")
     System.Windows.Forms.Screen? _activeScreen;
 
+    // pantalla a la que se fue de visita desde una mini isla; al cerrarse regresa
+    string? _visitScreen;
+
+    // las mini islas van en las demas pantallas
+    public string? CurrentScreen { get; private set; }
+    public bool IsShowing => IsVisible;
+    public bool UserHidden => _userHidden;
+    public event Action? PlacementChanged;
+
+    // la mini isla de otra pantalla pide abrir la completa ahi
+    public void OpenOn(string deviceName)
+    {
+        if (_userHidden) return;
+        _visitScreen = deviceName;
+        PositionWindow();
+        Expand(grace: TimeSpan.FromSeconds(1));
+    }
+
     System.Windows.Forms.Screen TargetScreen()
     {
         var mode = SettingsService.Current.Screen;
         var all = System.Windows.Forms.Screen.AllScreens;
         var primary = System.Windows.Forms.Screen.PrimaryScreen ?? all[0];
+        if (_visitScreen != null && all.FirstOrDefault(x => x.DeviceName == _visitScreen) is { } visit) return visit;
         return mode switch
         {
             "primary" or null or "" => primary,
@@ -247,7 +266,13 @@ public partial class IslandWindow : Window
     void PositionWindow()
     {
         if (_hwnd == IntPtr.Zero) return;
-        var b = TargetScreen().Bounds;
+        var screen = TargetScreen();
+        var b = screen.Bounds;
+        if (CurrentScreen != screen.DeviceName)
+        {
+            CurrentScreen = screen.DeviceName;
+            PlacementChanged?.Invoke();
+        }
         var widthPx = (int)Math.Round(Width * VisualTreeHelper.GetDpi(this).DpiScaleX);
         SetWindowPos(_hwnd, IntPtr.Zero, b.Left + (b.Width - widthPx) / 2, b.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
@@ -293,25 +318,28 @@ public partial class IslandWindow : Window
     }
 
     // Windows a veces dice "ocupado" sin que haya pantalla completa, por eso se revisa la ventana misma
-    static bool ForegroundIsFullscreen(IntPtr islandHwnd)
+    internal static bool ForegroundIsFullscreen(IntPtr islandHwnd)
     {
-        if (SHQueryUserNotificationState(out var s) == 0 && s is QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE)
-            return true;
-
         var fg = GetForegroundWindow();
         if (fg == IntPtr.Zero || IsOwnOrShell(fg)) return false;
 
-        // un video en pantalla completa en el otro monitor no esconde la isla
-        if (MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != MonitorFromWindow(islandHwnd, MONITOR_DEFAULTTONEAREST)) return false;
+        // solo cuenta si es en la misma pantalla: un video en el otro monitor no esconde esta isla
+        var monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+        if (monitor != MonitorFromWindow(islandHwnd, MONITOR_DEFAULTTONEAREST)) return false;
+
+        // juegos y presentaciones que Windows ya reconoce
+        if (SHQueryUserNotificationState(out var s) == 0 && s is QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE)
+            return true;
 
         if (!GetWindowRect(fg, out var r)) return false;
         var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
-        if (!GetMonitorInfo(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST), ref info)) return false;
+        if (!GetMonitorInfo(monitor, ref info)) return false;
 
         // una ventana maximizada no tapa la barra de tareas; pantalla completa si
         var m = info.rcMonitor;
         return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
     }
+
     void ToggleHidden()
     {
         _userHidden = !_userHidden;
@@ -326,11 +354,13 @@ public partial class IslandWindow : Window
             EndDodge();
             _expandedWatch.Stop();
             Hide();
+            PlacementChanged?.Invoke();
         }
         else if (!hide && !IsVisible)
         {
             Show();
             SetState(ResolveCompactState(), force: true);
+            PlacementChanged?.Invoke();
         }
     }
 
@@ -458,6 +488,12 @@ public partial class IslandWindow : Window
         {
             ResetTab();
             DisableKeyboard();
+            // termina la visita: regresa a su pantalla
+            if (_visitScreen != null)
+            {
+                _visitScreen = null;
+                PositionWindow();
+            }
         }
         UpdateViz();
     }
