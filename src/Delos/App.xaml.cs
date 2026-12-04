@@ -107,7 +107,7 @@ public partial class App : Application
         var island = new IslandWindow(media, store, Updates);
         island.Show();
 
-        try { _tray = new TrayService(island.Menu); }
+        try { _tray = new TrayService(island.Menu, () => new System.Windows.Interop.WindowInteropHelper(island).Handle); }
         catch { /* sin bandeja la isla sigue igual */ }
 
         try

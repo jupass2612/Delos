@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Interop;
 using Forms = System.Windows.Forms;
 
 namespace Delos.Services;
@@ -11,10 +10,13 @@ public sealed class TrayService : IDisposable
 {
     readonly Forms.NotifyIcon _icon;
     readonly ContextMenu _menu;
+    readonly Func<IntPtr> _ownerHandle;
 
-    public TrayService(ContextMenu menu)
+    // ownerHandle: ventana que toma el foco antes de abrir el menu desde la bandeja
+    public TrayService(ContextMenu menu, Func<IntPtr> ownerHandle)
     {
         _menu = menu;
+        _ownerHandle = ownerHandle;
 
         var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Delos.ico"))!.Stream;
         _icon = new Forms.NotifyIcon
@@ -24,27 +26,22 @@ public sealed class TrayService : IDisposable
             Visible = true,
         };
         _icon.MouseUp += (_, _) => ShowMenu();
-        _menu.Opened += OnMenuOpened;
     }
 
     void ShowMenu()
     {
+        // desde la bandeja hace falta foco para que se cierre al dar clic afuera
+        // ojo: solo aqui; si el menu mismo toma foco, desde la isla se cierra solo
+        Interop.NativeMethods.SetForegroundWindow(_ownerHandle());
+
         // sin target el menu sale donde esta el cursor
         _menu.PlacementTarget = null;
         _menu.Placement = PlacementMode.MousePoint;
         _menu.IsOpen = true;
     }
 
-    // sin foco el menu no se cierra al dar clic afuera
-    void OnMenuOpened(object sender, RoutedEventArgs e)
-    {
-        if (PresentationSource.FromVisual(_menu) is HwndSource src)
-            Interop.NativeMethods.SetForegroundWindow(src.Handle);
-    }
-
     public void Dispose()
     {
-        _menu.Opened -= OnMenuOpened;
         _icon.Visible = false;
         _icon.Dispose();
     }
