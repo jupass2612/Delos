@@ -7,10 +7,15 @@ internal static class Settings
 
     // tiempo que el cursor debe quedarse encima para abrir la isla
     public const int DwellMs = 650;
-    public const int CollapseDelayMs = 300;
+    // margen para que no se cierre al mover el mouse en diagonal
+    public const int CollapseDelayMs = 450;
 
     public const int MorphMs = 220;
     public const int FadeMs = 160;
+
+    // si en Windows quitaste las animaciones (Accesibilidad → Efectos visuales) todo es instantaneo
+    public static TimeSpan Anim(double ms) =>
+        System.Windows.SystemParameters.ClientAreaAnimation ? TimeSpan.FromMilliseconds(ms) : TimeSpan.Zero;
 
     // opacidad mientras la isla se "esquiva"
     public const double DodgeOpacity = 0.3;

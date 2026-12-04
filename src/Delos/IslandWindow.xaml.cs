@@ -146,6 +146,7 @@ public partial class IslandWindow : Window
             PositionWindow();
             Refresh();
             SetState(ResolveCompactState(), force: true);
+            ShowWelcome();
         };
         Closed += OnClosed;
 
@@ -378,7 +379,7 @@ public partial class IslandWindow : Window
     {
         _dwellStart = DateTime.UtcNow;
         SetClickThrough(true);
-        FadePill(Settings.DodgeOpacity);
+        Pill.BeginAnimation(OpacityProperty, DwellFade());
         _dwellTimer.Start();
     }
 
@@ -515,7 +516,7 @@ public partial class IslandWindow : Window
 
     void Morph(double width, double height, double radius)
     {
-        var duration = TimeSpan.FromMilliseconds(Settings.MorphMs);
+        var duration = Settings.Anim(Settings.MorphMs);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         ease.Freeze();
 
@@ -531,16 +532,40 @@ public partial class IslandWindow : Window
             var visible = v == view;
             v.IsHitTestVisible = visible && v == ExpandedView;
             // al salir se va rapido, al entrar espera un poco a que la pildora crezca
-            var anim = new DoubleAnimation(visible ? 1 : 0, TimeSpan.FromMilliseconds(Settings.FadeMs))
+            var anim = new DoubleAnimation(visible ? 1 : 0, Settings.Anim(Settings.FadeMs))
             {
-                BeginTime = visible ? TimeSpan.FromMilliseconds(Settings.MorphMs / 3) : TimeSpan.Zero
+                BeginTime = visible ? Settings.Anim(Settings.MorphMs / 3) : TimeSpan.Zero
             };
             v.BeginAnimation(OpacityProperty, anim);
         }
     }
 
+    // al pasar de largo queda tenue; si te quedas encima se va aclarando hasta abrirse
+    internal static AnimationTimeline DwellFade()
+    {
+        var dwell = SettingsService.DwellMs;
+        var a = new DoubleAnimationUsingKeyFrames();
+        a.KeyFrames.Add(new LinearDoubleKeyFrame(Settings.DodgeOpacity, KeyTime.FromTimeSpan(Settings.Anim(120))));
+        a.KeyFrames.Add(new LinearDoubleKeyFrame(Settings.DodgeOpacity, KeyTime.FromTimeSpan(Settings.Anim(dwell * 0.35))));
+        a.KeyFrames.Add(new EasingDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(Settings.Anim(dwell)), new CubicEase { EasingMode = EasingMode.EaseIn }));
+        return a;
+    }
+
+    // algo urgente llego: la pildora late una vez
+    void Pulse()
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var a = new DoubleAnimation(1, 1.07, TimeSpan.FromMilliseconds(140))
+        {
+            AutoReverse = true,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        PillScale.BeginAnimation(ScaleTransform.ScaleXProperty, a);
+        PillScale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+    }
+
     void FadePill(double to) =>
-        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(150)));
+        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Settings.Anim(150)));
 
     // ---------- contenido ----------
 
@@ -557,8 +582,11 @@ public partial class IslandWindow : Window
             ActGlyph.Visibility = top.HasArt ? Visibility.Collapsed : Visibility.Visible;
             ActTitle.Text = top.Title;
             ActSubtitle.Text = top.Subtitle ?? "";
+            // sin subtitulo el titulo usa ese espacio
+            ActSubtitle.Visibility = string.IsNullOrEmpty(top.Subtitle) ? Visibility.Collapsed : Visibility.Visible;
+            ActTitle.MaxWidth = string.IsNullOrEmpty(top.Subtitle) ? 250 : 170;
             ActProgress.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
-            ActProgress.Value = top.ProgressValue;
+            SetProgress(top.Id, top.ProgressValue);
             ActPercent.Text = top.PercentText;
             ActPercent.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
             ActState.Visibility = Visibility.Collapsed;
@@ -572,11 +600,23 @@ public partial class IslandWindow : Window
             ActGlyph.Visibility = _media.Art is null ? Visibility.Visible : Visibility.Collapsed;
             ActTitle.Text = _media.Title ?? "Reproduciendo";
             ActSubtitle.Text = _media.Artist ?? "";
+            ActSubtitle.Visibility = string.IsNullOrEmpty(_media.Artist) ? Visibility.Collapsed : Visibility.Visible;
+            ActTitle.MaxWidth = string.IsNullOrEmpty(_media.Artist) ? 250 : 170;
             ActProgress.Visibility = Visibility.Collapsed;
             ActPercent.Visibility = Visibility.Collapsed;
             ActState.Text = Glyphs.Volume;
             ActState.Visibility = SettingsService.Current.Visualizer ? Visibility.Collapsed : Visibility.Visible;
         }
+
+        // las demas actividades (sin contar volumen y similares)
+        var more = top is null ? 0 : _store.Items.Count(a => a != top && a.Kind != Models.ActivityKinds.Osd);
+        ActMore.Visibility = more > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ActMoreText.Text = $"+{more}";
+
+        // algo urgente nuevo: un latido para que lo notes
+        var urgent = _store.Items.Where(a => a.Kind is Models.ActivityKinds.Meeting or Models.ActivityKinds.Overdue).Select(a => a.Id).ToList();
+        if (urgent.Any(id => !_seenUrgent.Contains(id))) Pulse();
+        _seenUrgent = urgent.ToHashSet();
 
         // vista expandida
         MediaCard.Visibility = _media.HasSession ? Visibility.Visible : Visibility.Collapsed;
@@ -600,6 +640,18 @@ public partial class IslandWindow : Window
         UpdateViz();
     }
 
+    // misma actividad: la barra avanza suave; otra distinta: brinca directo
+    string? _progressId;
+    HashSet<string> _seenUrgent = new();
+
+    void SetProgress(string id, double value)
+    {
+        var ms = id == _progressId ? 250 : 0;
+        _progressId = id;
+        ActProgress.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty,
+            new DoubleAnimation(value, Settings.Anim(ms)) { EasingFunction = new QuadraticEase() });
+    }
+
     // vencidas y privacidad: chip y subtitulo en rojo
     void SetDanger(bool danger)
     {
@@ -619,6 +671,31 @@ public partial class IslandWindow : Window
     {
         target.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill };
         target.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // la primera vez: como se abre, porque no es obvio
+    void ShowWelcome()
+    {
+        if (SettingsService.Current.WelcomeShown) return;
+        SettingsService.Update(s => s.WelcomeShown = true);
+        _store.UpsertLocal(new Models.ActivityRequest
+        {
+            Id = "delos-bienvenida",
+            Title = "Hola, soy Delos",
+            Subtitle = "Deja el cursor quieto encima para abrirme",
+            Glyph = "E8BD",
+            Source = "delos",
+            Kind = Models.ActivityKinds.Info,
+            Actions = new()
+            {
+                new() { Id = "ok", Label = "Entendido" },
+                new() { Id = "settings", Label = "Ver Ajustes" },
+            },
+            Ttl = 0,
+        }, action =>
+        {
+            if (action == "settings") SettingsWindow.Open(_updates);
+        });
     }
 
     // ---------- extras: clima, mayusculas, bandeja, portapapeles ----------

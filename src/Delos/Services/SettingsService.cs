@@ -55,6 +55,9 @@ public sealed class UserSettings
     // varias pantallas: mini isla en las demas y avisos urgentes en todas
     public bool MiniIslands { get; set; } = true;
     public bool UrgentEverywhere { get; set; } = true;
+
+    // ya se mostro el aviso de bienvenida
+    public bool WelcomeShown { get; set; }
 }
 
 public static class SettingsService

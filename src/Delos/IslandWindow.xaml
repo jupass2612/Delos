@@ -76,11 +76,15 @@
     <Grid>
         <Border x:Name="Pill"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
-                Width="132" Height="34" CornerRadius="17"
+                Width="132" Height="34" CornerRadius="17" RenderTransformOrigin="0.5,0"
                 Background="{DynamicResource IslandBg}"
                 BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
                 MouseEnter="Pill_MouseEnter" ContextMenuOpening="Pill_ContextMenuOpening"
                 AllowDrop="True" DragEnter="Pill_DragEnter" DragOver="Pill_DragOver" DragLeave="Pill_DragLeave" Drop="Pill_Drop">
+
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1"/>
+            </Border.RenderTransform>
 
             <Border.ContextMenu>
                 <ContextMenu x:Name="IslandMenu" Closed="IslandMenu_Closed">
@@ -243,6 +247,11 @@
                                 <TextBlock Text="&#xEC54;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="4,0,0,0"
                                            Foreground="{DynamicResource Danger}" VerticalAlignment="Center"/>
                             </StackPanel>
+                        </Border>
+                        <!-- hay mas actividades: se ven al abrir -->
+                        <Border x:Name="ActMore" CornerRadius="9" Height="18" Padding="6,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Background="{DynamicResource IslandChip}" Visibility="Collapsed">
+                            <TextBlock x:Name="ActMoreText" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
                         </Border>
                         <Border x:Name="ActCaps" Style="{StaticResource CapsBadge}" Margin="8,0,0,0">
                             <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>

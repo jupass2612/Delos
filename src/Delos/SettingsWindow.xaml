@@ -614,10 +614,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <PasswordBox x:Name="TokenBox" Height="40" Padding="10,0" VerticalContentAlignment="Center" FontSize="13"
-                                         Background="{DynamicResource Surface2}" Foreground="{DynamicResource TextPrimary}"
-                                         BorderBrush="{DynamicResource SecondaryBorder}" BorderThickness="1"
-                                         AutomationProperties.Name="Token de GitHub"/>
+                            <PasswordBox x:Name="TokenBox" Style="{StaticResource PasswordInput}" AutomationProperties.Name="Token de GitHub"/>
                             <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveToken_Click"/>
                         </Grid>
                         <TextBlock x:Name="TokenStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>

@@ -140,7 +140,7 @@ public partial class MiniIslandWindow : Window
         if (_dwellTimer.IsEnabled) return;
         _dwellStart = DateTime.UtcNow;
         SetClickThrough(true);
-        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(Settings.DodgeOpacity, TimeSpan.FromMilliseconds(150)));
+        Pill.BeginAnimation(OpacityProperty, IslandWindow.DwellFade());
         _dwellTimer.Start();
     }
 
@@ -171,7 +171,7 @@ public partial class MiniIslandWindow : Window
     {
         _dwellTimer.Stop();
         SetClickThrough(false);
-        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
+        Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Settings.Anim(150)));
     }
 
     bool CursorOverPill()
@@ -195,7 +195,7 @@ public partial class MiniIslandWindow : Window
 
     void Morph(double width, double height)
     {
-        var d = TimeSpan.FromMilliseconds(Settings.MorphMs);
+        var d = Settings.Anim(Settings.MorphMs);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(width, d) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(height, d) { EasingFunction = ease });
@@ -203,9 +203,9 @@ public partial class MiniIslandWindow : Window
     }
 
     static void Fade(UIElement el, double to, int delayMs = 0) =>
-        el.BeginAnimation(OpacityProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(Settings.FadeMs))
+        el.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Settings.Anim(Settings.FadeMs))
         {
-            BeginTime = TimeSpan.FromMilliseconds(delayMs)
+            BeginTime = Settings.Anim(delayMs)
         });
 
     void OnThemeChanged(IslandTheme theme) =>
