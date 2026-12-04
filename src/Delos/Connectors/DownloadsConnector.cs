@@ -1,4 +1,6 @@
 using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Threading;
 using Delos.Models;
@@ -6,13 +8,16 @@ using Delos.Services;
 
 namespace Delos.Connectors;
 
-// vigila la carpeta Descargas: Chrome/Edge (.crdownload) y Firefox (.part)
+// vigila Descargas y la carpeta que tenga configurada cada navegador: Chrome/Edge/Brave (.crdownload) y Firefox (.part)
 public sealed class DownloadsConnector : Connector
 {
     static readonly string[] PartialExt = { ".crdownload", ".part", ".partial" };
 
-    FileSystemWatcher? _watcher;
+    // una por carpeta
+    readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase);
     readonly DispatcherTimer _sizeTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    // si cambias la carpeta en el navegador se nota a los 2 min
+    readonly DispatcherTimer _rescanTimer = new() { Interval = TimeSpan.FromMinutes(2) };
 
     // archivo parcial -> id de la actividad
     readonly Dictionary<string, string> _active = new(StringComparer.OrdinalIgnoreCase);
@@ -20,6 +25,7 @@ public sealed class DownloadsConnector : Connector
     public DownloadsConnector(ActivityStore store) : base(store)
     {
         _sizeTimer.Tick += (_, _) => UpdateSizes();
+        _rescanTimer.Tick += (_, _) => SyncWatchers();
     }
 
     static string DownloadsFolder()
@@ -31,22 +37,112 @@ public sealed class DownloadsConnector : Connector
 
     protected override void Start()
     {
-        _watcher = new FileSystemWatcher(DownloadsFolder())
+        SyncWatchers();
+        _rescanTimer.Start();
+    }
+
+    // agrega las carpetas nuevas y suelta las que ya no se usan
+    void SyncWatchers()
+    {
+        var wanted = Folders();
+        foreach (var gone in _watchers.Keys.Where(k => !wanted.Contains(k)).ToList())
         {
-            NotifyFilter = NotifyFilters.FileName,
-            IncludeSubdirectories = false,
-            EnableRaisingEvents = true,
+            _watchers[gone].Dispose();
+            _watchers.Remove(gone);
+        }
+        foreach (var dir in wanted.Where(d => !_watchers.ContainsKey(d)))
+        {
+            try
+            {
+                var w = new FileSystemWatcher(dir)
+                {
+                    NotifyFilter = NotifyFilters.FileName,
+                    IncludeSubdirectories = false,
+                };
+                // eventos llegan en otro hilo; todo se atiende en el de UI
+                w.Created += (_, e) => Ui(() => OnCreated(e.FullPath));
+                w.Renamed += (_, e) => Ui(() => OnRenamed(e.OldFullPath, e.FullPath));
+                w.Deleted += (_, e) => Ui(() => OnDeleted(e.FullPath));
+                w.EnableRaisingEvents = true;
+                _watchers[dir] = w;
+            }
+            catch { /* carpeta de red desconectada, sin permisos... */ }
+        }
+    }
+
+    // Descargas + donde guarda cada navegador (y la ultima carpeta de "Guardar como")
+    static HashSet<string> Folders()
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { DownloadsFolder() };
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        // navegadores Chromium: cada perfil tiene su archivo Preferences
+        var chromium = new[]
+        {
+            Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data"),
+            Path.Combine(local, "Google", "Chrome", "User Data"),
+            Path.Combine(local, "Microsoft", "Edge", "User Data"),
+            Path.Combine(local, "Vivaldi", "User Data"),
+            Path.Combine(roaming, "Opera Software", "Opera Stable"),
+            Path.Combine(roaming, "Opera Software", "Opera GX Stable"),
         };
-        // eventos llegan en otro hilo; todo se atiende en el de UI
-        _watcher.Created += (_, e) => Ui(() => OnCreated(e.FullPath));
-        _watcher.Renamed += (_, e) => Ui(() => OnRenamed(e.OldFullPath, e.FullPath));
-        _watcher.Deleted += (_, e) => Ui(() => OnDeleted(e.FullPath));
+        foreach (var root in chromium.Where(Directory.Exists))
+        {
+            var prefs = new List<string> { Path.Combine(root, "Preferences") };
+            try { prefs.AddRange(Directory.GetDirectories(root).Select(d => Path.Combine(d, "Preferences"))); } catch { }
+            foreach (var file in prefs.Where(File.Exists)) AddChromium(file, set);
+        }
+
+        // Firefox: browser.download.dir en prefs.js
+        var ff = Path.Combine(roaming, "Mozilla", "Firefox", "Profiles");
+        if (Directory.Exists(ff))
+        {
+            foreach (var file in Directory.GetDirectories(ff).Select(d => Path.Combine(d, "prefs.js")).Where(File.Exists))
+            {
+                try
+                {
+                    var m = Regex.Match(File.ReadAllText(file), "user_pref\\(\"browser\\.download\\.dir\",\\s*\"(.+?)\"\\);");
+                    if (m.Success) AddDir(Regex.Unescape(m.Groups[1].Value), set);
+                }
+                catch { }
+            }
+        }
+        return set;
+    }
+
+    static void AddChromium(string file, HashSet<string> set)
+    {
+        try
+        {
+            // el navegador lo tiene abierto; se lee compartido
+            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var doc = JsonDocument.Parse(fs);
+            foreach (var (section, key) in new[] { ("download", "default_directory"), ("savefile", "default_directory") })
+            {
+                if (doc.RootElement.TryGetProperty(section, out var sec) && sec.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String)
+                    AddDir(v.GetString(), set);
+            }
+        }
+        catch { }
+    }
+
+    static void AddDir(string? dir, HashSet<string> set)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) return;
+        try
+        {
+            var full = Path.GetFullPath(dir.Trim());
+            if (Directory.Exists(full)) set.Add(full.Length > 3 ? full.TrimEnd('\\') : full);
+        }
+        catch { }
     }
 
     protected override void Stop()
     {
-        _watcher?.Dispose();
-        _watcher = null;
+        _rescanTimer.Stop();
+        foreach (var w in _watchers.Values) w.Dispose();
+        _watchers.Clear();
         _sizeTimer.Stop();
         foreach (var id in _active.Values) Store.Remove(id);
         _active.Clear();

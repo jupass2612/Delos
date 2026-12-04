@@ -64,7 +64,7 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 
 | Conector | Qué muestra | De dónde lo saca |
 |---|---|---|
-| Descargas | Progreso y "Descarga lista" con *Abrir* / *Mostrar* | Archivos `.crdownload` / `.part` en tu carpeta Descargas |
+| Descargas | Progreso y "Descarga lista" con *Abrir* / *Mostrar* | Archivos `.crdownload` / `.part` en Descargas y en la carpeta que tenga configurada cada navegador (Brave, Chrome, Edge, Vivaldi, Opera, Firefox) |
 | Bluetooth | Dispositivo conectado o desconectado, con la batería de los audífonos si la reportan | Dispositivos Bluetooth emparejados |
 | Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
 | Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | El enlace `.ics` publicado de tu calendario (sirve con el Outlook nuevo) o el Outlook clásico abierto |
