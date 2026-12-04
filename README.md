@@ -56,6 +56,17 @@ Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 - **Actividad**: muestra la actividad más reciente o la canción que está sonando.
 - **Expandida**: controles de música y lista de actividades (máximo 3 visibles).
 
+## Conectores de Windows
+
+Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ninguna app. Cada uno se prende o apaga en *Ajustes → Conectores*.
+
+| Conector | Qué muestra | De dónde lo saca |
+|---|---|---|
+| Descargas | Progreso y "Descarga lista" con *Abrir* / *Mostrar* | Archivos `.crdownload` / `.part` en tu carpeta Descargas |
+| Bluetooth | Dispositivo conectado o desconectado | Dispositivos Bluetooth emparejados |
+| Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
+| Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | Outlook clásico abierto (el Outlook nuevo no se puede leer) |
+
 ## Temas
 
 Clic derecho en la isla abierta → *Tema*, o desde *Ajustes → Apariencia*. El tema y los demás ajustes se guardan en `%APPDATA%\Delos\settings.json`.
@@ -174,5 +185,6 @@ src/Delos
 ## Siguientes pasos
 
 - Soporte multi-monitor (elegir pantalla)
-- Integraciones: Cronos, menciones de Teams, Pati, alertas de iMES
+- Conectar Cronos con Delos.Client
+- Notificaciones de cualquier app (requiere identidad de paquete)
 - Bandeja de archivos para arrastrar y soltar

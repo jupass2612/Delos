@@ -204,6 +204,7 @@
                     <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" Content="Apariencia" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavShortcuts" Style="{StaticResource NavItem}" Content="Atajos" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavApi" Style="{StaticResource NavItem}" Content="Live Activities y API" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavConnectors" Style="{StaticResource NavItem}" Content="Conectores" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavUpdates" Style="{StaticResource NavItem}" Content="Actualizaciones" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" Content="Acerca de" Checked="Nav_Checked"/>
                 </StackPanel>
@@ -343,6 +344,51 @@
                                    Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                     </Border>
                     <Button Content="Copiar" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Margin="0,12,0,0" Click="CopyCurl_Click"/>
+                </StackPanel>
+
+                <!-- Conectores -->
+                <StackPanel x:Name="PageConnectors" Visibility="Collapsed">
+                    <TextBlock Text="Conectores" Style="{StaticResource SectionTitle}"/>
+                    <Border Style="{StaticResource Row}" Margin="0,24,0,0">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Descargas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Avisa mientras Chrome, Edge o Firefox descargan y cuando terminan" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="DownloadsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Descargas" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Bluetooth" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Audífonos y otros dispositivos que se conectan o desconectan" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="BluetoothToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Bluetooth" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Micrófono y cámara" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Muestra qué app los está usando" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PrivacyToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Micrófono y cámara" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}" BorderThickness="0">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Juntas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Próximas juntas de Outlook clásico, con botón para unirte a Teams" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="MeetingsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Juntas" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
                 </StackPanel>
 
                 <!-- Actualizaciones -->

@@ -37,6 +37,23 @@ internal static class NativeMethods
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
 
+    // carpeta Descargas real (puede estar movida)
+    public static readonly Guid FOLDERID_Downloads = new("374DE290-123F-4565-9164-39C4925E467B");
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    public static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid rfid, uint flags, IntPtr token, out string path);
+
+    // aviso de cambios en el registro (micro y camara)
+    public const int REG_NOTIFY_CHANGE_NAME = 0x1;
+    public const int REG_NOTIFY_CHANGE_LAST_SET = 0x4;
+    [DllImport("advapi32.dll")]
+    public static extern int RegNotifyChangeKeyValue(Microsoft.Win32.SafeHandles.SafeRegistryHandle key, bool watchSubtree, int filter, Microsoft.Win32.SafeHandles.SafeWaitHandle evt, bool asynchronous);
+
+    // instancia de Outlook ya abierta (no lo abre si esta cerrado)
+    [DllImport("ole32.dll", CharSet = CharSet.Unicode)]
+    public static extern int CLSIDFromProgID(string progId, out Guid clsid);
+    [DllImport("oleaut32.dll")]
+    public static extern int GetActiveObject(ref Guid clsid, IntPtr reserved, [MarshalAs(UnmanagedType.IUnknown)] out object? obj);
+
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
 }

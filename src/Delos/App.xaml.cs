@@ -12,6 +12,7 @@ public partial class App : Application
     Mutex? _mutex;
     ActivityServer? _server;
     TrayService? _tray;
+    Connectors.ConnectorManager? _connectors;
 
     public UpdateService? Updates { get; private set; }
 
@@ -121,6 +122,10 @@ public partial class App : Application
             _server = null;
         }
 
+        // conectores de Windows (descargas, bluetooth, micro/camara, juntas)
+        try { _connectors = new Connectors.ConnectorManager(store); }
+        catch { }
+
         try { await media.InitAsync(); }
         catch { /* sin acceso a medios, no pasa nada */ }
 
@@ -131,6 +136,7 @@ public partial class App : Application
     {
         _server?.Dispose();
         _tray?.Dispose();
+        _connectors?.Dispose();
         ReleaseSingleInstance();
         base.OnExit(e);
     }

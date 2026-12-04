@@ -12,6 +12,12 @@ public sealed class UserSettings
 
     // rapido / normal / lento
     public string OpenSpeed { get; set; } = "normal";
+
+    // conectores de Windows
+    public bool DownloadsConnector { get; set; } = true;
+    public bool BluetoothConnector { get; set; } = true;
+    public bool PrivacyConnector { get; set; } = true;
+    public bool MeetingsConnector { get; set; } = true;
 }
 
 public static class SettingsService

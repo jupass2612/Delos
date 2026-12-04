@@ -68,6 +68,10 @@ public partial class SettingsWindow : Window
         SpeedFast.IsChecked = s.OpenSpeed == "rapido";
         SpeedNormal.IsChecked = s.OpenSpeed is not ("rapido" or "lento");
         SpeedSlow.IsChecked = s.OpenSpeed == "lento";
+        DownloadsToggle.IsChecked = s.DownloadsConnector;
+        BluetoothToggle.IsChecked = s.BluetoothConnector;
+        PrivacyToggle.IsChecked = s.PrivacyConnector;
+        MeetingsToggle.IsChecked = s.MeetingsConnector;
         foreach (RadioButton card in ThemeCards.Children)
             card.IsChecked = card.Tag == ThemeService.Current;
         _loading = false;
@@ -145,6 +149,7 @@ public partial class SettingsWindow : Window
         PageAppearance.Visibility = Show(NavAppearance);
         PageShortcuts.Visibility = Show(NavShortcuts);
         PageApi.Visibility = Show(NavApi);
+        PageConnectors.Visibility = Show(NavConnectors);
         PageUpdates.Visibility = Show(NavUpdates);
         PageAbout.Visibility = Show(NavAbout);
     }
@@ -168,6 +173,16 @@ public partial class SettingsWindow : Window
         if (_loading || sender is not RadioButton { Tag: string speed }) return;
         SettingsService.Update(s => s.OpenSpeed = speed);
     }
+
+    // ---------- conectores ----------
+
+    void ConnectorToggle_Click(object sender, RoutedEventArgs e) => SettingsService.Update(s =>
+    {
+        s.DownloadsConnector = DownloadsToggle.IsChecked == true;
+        s.BluetoothConnector = BluetoothToggle.IsChecked == true;
+        s.PrivacyConnector = PrivacyToggle.IsChecked == true;
+        s.MeetingsConnector = MeetingsToggle.IsChecked == true;
+    });
 
     // ---------- general ----------
 
