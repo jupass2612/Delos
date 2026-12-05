@@ -20,6 +20,59 @@ public sealed class MediaService
     public BitmapImage? Art { get; private set; }
     public bool HasSession => _session is not null;
 
+    // linea de tiempo de la cancion (no todas las apps la mandan)
+    TimeSpan _position;
+    DateTimeOffset _positionAt;
+    public TimeSpan Duration { get; private set; }
+    public bool CanSeek { get; private set; }
+
+    // Windows manda la posicion de vez en cuando; entre avisos se calcula con el reloj
+    public TimeSpan Position
+    {
+        get
+        {
+            var p = _position;
+            if (IsPlaying && _positionAt != default) p += DateTimeOffset.Now - _positionAt;
+            return p < TimeSpan.Zero ? TimeSpan.Zero : Duration > TimeSpan.Zero && p > Duration ? Duration : p;
+        }
+    }
+
+    public bool HasTimeline => Duration > TimeSpan.FromSeconds(1);
+
+    public async Task SeekAsync(TimeSpan to)
+    {
+        if (_session is not { } s || !CanSeek) return;
+        try
+        {
+            if (await s.TryChangePlaybackPositionAsync(to.Ticks))
+            {
+                // se mueve de una vez para que la barra no regrese mientras llega el aviso
+                _position = to;
+                _positionAt = DateTimeOffset.Now;
+            }
+        }
+        catch { }
+    }
+
+    void ReadTimeline(MediaSession s)
+    {
+        try
+        {
+            var t = s.GetTimelineProperties();
+            Duration = t.EndTime - t.StartTime;
+            _position = t.Position - t.StartTime;
+            _positionAt = t.LastUpdatedTime;
+            // apps que no mandan hora del aviso: se toma ahora
+            if (_positionAt.Year < 2000) _positionAt = DateTimeOffset.Now;
+            CanSeek = s.GetPlaybackInfo()?.Controls?.IsPlaybackPositionEnabled == true;
+        }
+        catch
+        {
+            Duration = TimeSpan.Zero;
+            CanSeek = false;
+        }
+    }
+
     // la app que reproduce (Spotify.exe, Chrome, SpotifyAB.SpotifyMusic_...!Spotify)
     public string? SourceApp
     {
@@ -82,6 +135,7 @@ public sealed class MediaService
         {
             _session.MediaPropertiesChanged -= OnSessionChanged;
             _session.PlaybackInfoChanged -= OnSessionChanged;
+            _session.TimelinePropertiesChanged -= OnTimelineChanged;
         }
 
         _session = session;
@@ -90,12 +144,22 @@ public sealed class MediaService
         {
             _session.MediaPropertiesChanged += OnSessionChanged;
             _session.PlaybackInfoChanged += OnSessionChanged;
+            _session.TimelinePropertiesChanged += OnTimelineChanged;
         }
 
         _ = RefreshAsync();
     }
 
     void OnSessionChanged(MediaSession s, object _) => _ = RefreshAsync();
+
+    void OnTimelineChanged(MediaSession s, object _)
+    {
+        ReadTimeline(s);
+        TimelineChanged?.Invoke();
+    }
+
+    // ojo: fuera del hilo de UI
+    public event Action? TimelineChanged;
 
     async Task RefreshAsync()
     {
@@ -108,6 +172,8 @@ public sealed class MediaService
             Title = Artist = null;
             IsPlaying = false;
             Art = null;
+            Duration = TimeSpan.Zero;
+            CanSeek = false;
             Changed?.Invoke();
             return;
         }
@@ -124,6 +190,7 @@ public sealed class MediaService
             Artist = string.IsNullOrWhiteSpace(props?.Artist) ? null : props.Artist;
             IsPlaying = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             Art = art;
+            ReadTimeline(s);
             Changed?.Invoke();
         }
         catch

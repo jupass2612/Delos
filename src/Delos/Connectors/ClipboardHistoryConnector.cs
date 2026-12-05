@@ -29,6 +29,7 @@ public sealed class ClipboardHistoryConnector : Connector
 
     protected override void Start()
     {
+        LoadPinned();
         _sink = new HwndSource(new HwndSourceParameters("DelosClipboardHistory") { ParentWindow = HWND_MESSAGE });
         _sink.AddHook(WndProc);
         AddClipboardFormatListener(_sink.Handle);
@@ -43,6 +44,7 @@ public sealed class ClipboardHistoryConnector : Connector
             _sink.Dispose();
             _sink = null;
         }
+        // al apagar el historial se quitan de la lista, pero siguen guardados
         Items.Clear();
     }
 
@@ -98,11 +100,21 @@ public sealed class ClipboardHistoryConnector : Connector
     {
         // si ya estaba, sube al primer lugar
         var same = Items.FirstOrDefault(i => i.SameAs(item));
+        // si ya esta fijado se queda como esta
+        if (same is { Pinned: true }) return;
         if (same != null) Items.Remove(same);
         Items.Insert(0, item);
 
-        while (Items.Count > MaxItems) Items.RemoveAt(Items.Count - 1);
-        foreach (var old in Items.Where(i => i.Image != null).Skip(MaxImages).ToList()) Items.Remove(old);
+        // los fijados van arriba y no cuentan para el limite
+        var pinned = Items.Count(i => i.Pinned);
+        if (pinned > 0 && !item.Pinned)
+        {
+            Items.Remove(item);
+            Items.Insert(pinned, item);
+        }
+        var loose = Items.Where(i => !i.Pinned).ToList();
+        foreach (var old in loose.Skip(MaxItems)) Items.Remove(old);
+        foreach (var old in loose.Where(i => i.Image != null).Skip(MaxImages)) Items.Remove(old);
     }
 
     // vuelve a poner el elemento en el portapapeles; paste = ademas lo pega en la app activa
@@ -134,13 +146,75 @@ public sealed class ClipboardHistoryConnector : Connector
             Application.Current?.Dispatcher.BeginInvoke(() => _writing = false, System.Windows.Threading.DispatcherPriority.Background);
         }
 
-        Items.Remove(item);
-        Items.Insert(0, item);
+        // los fijados se quedan en su lugar
+        if (!item.Pinned)
+        {
+            Items.Remove(item);
+            Items.Insert(Items.Count(i => i.Pinned), item);
+        }
 
         if (paste) SendCtrlV();
     }
 
-    public static void Clear() => Items.Clear();
+    // Borrar respeta los fijados
+    public static void Clear()
+    {
+        foreach (var i in Items.Where(i => !i.Pinned).ToList()) Items.Remove(i);
+    }
+
+    // ---------- fijados ----------
+
+    public static void TogglePin(ClipItem item)
+    {
+        item.Pinned = !item.Pinned;
+        Items.Remove(item);
+        // fijado: hasta arriba; desfijado: debajo de los fijados
+        Items.Insert(item.Pinned ? 0 : Items.Count(i => i.Pinned), item);
+        SavePinned();
+    }
+
+    // se guardan cifrados con tu cuenta de Windows (pueden ser claves)
+    static string PinnedPath => System.IO.Path.Combine(AppPaths.DataDir, "portapapeles-fijados.bin");
+
+    sealed record PinnedDto(string? Text, string[]? Files);
+
+    static void SavePinned()
+    {
+        try
+        {
+            var list = Items.Where(i => i.Pinned && i.Image == null).Select(i => new PinnedDto(i.Text, i.Files)).ToList();
+            Directory.CreateDirectory(AppPaths.DataDir);
+            if (list.Count == 0)
+            {
+                if (File.Exists(PinnedPath)) File.Delete(PinnedPath);
+                return;
+            }
+            var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(list);
+            File.WriteAllBytes(PinnedPath, System.Security.Cryptography.ProtectedData.Protect(json, null,
+                System.Security.Cryptography.DataProtectionScope.CurrentUser));
+        }
+        catch { }
+    }
+
+    static void LoadPinned()
+    {
+        try
+        {
+            if (!File.Exists(PinnedPath)) return;
+            var json = System.Security.Cryptography.ProtectedData.Unprotect(File.ReadAllBytes(PinnedPath), null,
+                System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            var list = System.Text.Json.JsonSerializer.Deserialize<List<PinnedDto>>(json) ?? new();
+            var at = 0;
+            foreach (var p in list)
+            {
+                var item = p.Files is { Length: > 0 } f ? ClipItem.FromFiles(f) : p.Text is { } t ? ClipItem.FromText(t) : null;
+                if (item is null || Items.Any(i => i.SameAs(item))) continue;
+                item.Pinned = true;
+                Items.Insert(at++, item);
+            }
+        }
+        catch { }
+    }
 
     // la isla no roba el foco, asi que Ctrl+V cae en la app donde estabas
     static void SendCtrlV()
@@ -159,8 +233,22 @@ public sealed class ClipboardHistoryConnector : Connector
 }
 
 // un elemento del historial: texto, imagen o archivos
-public sealed class ClipItem
+public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
 {
+    bool _pinned;
+    public bool Pinned
+    {
+        get => _pinned;
+        set
+        {
+            _pinned = value;
+            PropertyChanged?.Invoke(this, new(nameof(Pinned)));
+        }
+    }
+    // las imagenes no se guardan en disco, no se pueden fijar
+    public bool CanPin => Image == null;
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
     public string? Text { get; private init; }
     public BitmapSource? Image { get; private init; }
     public string[]? Files { get; private init; }

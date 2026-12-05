@@ -87,6 +87,10 @@ public partial class IslandWindow : Window
     readonly DispatcherTimer _osdHover = new() { Interval = TimeSpan.FromMilliseconds(150) };
     bool _syncingOsd;
 
+    // barra de la cancion: solo corre con la isla abierta y algo sonando
+    readonly DispatcherTimer _timelineTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    bool _syncingTime;
+
     // modo oculto
     readonly DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     bool _tucked;
@@ -132,6 +136,8 @@ public partial class IslandWindow : Window
         _vizTimer.Tick += VizTick;
         _edgeTimer.Tick += EdgeTick;
         _osdHover.Tick += OsdHoverTick;
+        _timelineTimer.Tick += (_, _) => RefreshTimeline();
+        _media.TimelineChanged += () => Dispatcher.BeginInvoke(new Action(RefreshTimeline));
 
         TabHome.ToolTip = CenteredTip("Inicio");
         TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
@@ -429,11 +435,12 @@ public partial class IslandWindow : Window
 
     void Pill_MouseEnter(object sender, MouseEventArgs e)
     {
-        // la barra de volumen no se esquiva: es para usarla
+        // la barra de volumen no se esquiva: es para usarla; al pasar el cursor salen las apps
         if (_state == IslandState.Osd)
         {
             _osdHover.Start();
             OsdConnector.KeepAlive();
+            ShowMixer();
             return;
         }
         if (_state == IslandState.Expanded || _dwellTimer.IsEnabled) return;
@@ -553,7 +560,7 @@ public partial class IslandWindow : Window
                 break;
             case IslandState.Osd:
                 EndDodge();
-                Morph(OsdSize.Width, OsdSize.Height, OsdSize.Height / 2);
+                Morph(OsdSize.Width, OsdHeight(), 28);
                 ShowView(OsdView);
                 break;
             case IslandState.Expanded:
@@ -566,6 +573,9 @@ public partial class IslandWindow : Window
 
         UpdateBubble();
         ApplyAutoHide();
+        RefreshTimeline();
+
+        if (next != IslandState.Osd) HideMixer();
 
         if (next != IslandState.Expanded)
         {
@@ -735,6 +745,7 @@ public partial class IslandWindow : Window
         else SetState(ResolveCompactState());
         UpdateViz();
         UpdateBubble();
+        RefreshTimeline();
     }
 
     // misma actividad: la barra avanza suave; otra distinta: brinca directo
@@ -1075,6 +1086,45 @@ public partial class IslandWindow : Window
         Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d));
     }
 
+    // ---------- barra de la cancion ----------
+
+    void RefreshTimeline()
+    {
+        var show = _media.HasSession && _media.HasTimeline;
+        if ((TimelineRow.Visibility == Visibility.Visible) != show)
+        {
+            TimelineRow.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (_state == IslandState.Expanded) Morph(ExpandedWidth, ExpandedHeight(), 20);
+        }
+
+        var run = show && _state == IslandState.Expanded && _media.IsPlaying;
+        if (run && !_timelineTimer.IsEnabled) _timelineTimer.Start();
+        else if (!run && _timelineTimer.IsEnabled) _timelineTimer.Stop();
+        if (!show) return;
+
+        TimeSlider.IsEnabled = _media.CanSeek;
+        TimeSlider.Maximum = _media.Duration.TotalSeconds;
+        TimeTotal.Text = Clock(_media.Duration);
+        // mientras arrastras manda tu dedo
+        if (TimeSlider.IsMouseCaptureWithin) return;
+        _syncingTime = true;
+        TimeSlider.Value = _media.Position.TotalSeconds;
+        _syncingTime = false;
+        TimeElapsed.Text = Clock(_media.Position);
+    }
+
+    static string Clock(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+
+    void TimeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_syncingTime || TimeElapsed is null) return;
+        TimeElapsed.Text = Clock(TimeSpan.FromSeconds(e.NewValue));
+    }
+
+    // al soltar (o con un clic) se brinca a ese punto
+    void TimeSlider_MouseUp(object sender, MouseButtonEventArgs e) =>
+        Dispatcher.BeginInvoke(new Action(() => _ = _media.SeekAsync(TimeSpan.FromSeconds(TimeSlider.Value))), DispatcherPriority.Background);
+
     // ---------- volumen y brillo con el mouse ----------
 
     void RefreshOsd()
@@ -1111,6 +1161,84 @@ public partial class IslandWindow : Window
         if (_state != IslandState.Osd) return;
         OsdSlider.Value = Math.Clamp(OsdSlider.Value + (e.Delta > 0 ? 2 : -2), 0, 100);
         e.Handled = true;
+    }
+
+    // ---------- volumen por app ----------
+
+    AudioMixer? _mixer;
+
+    double OsdHeight() => OsdApps.Visibility == Visibility.Visible
+        ? OsdSize.Height + OsdApps.Children.Count * 34 + 12
+        : OsdSize.Height;
+
+    void ShowMixer()
+    {
+        if (_mixer != null || OsdConnector.IsBrightness) return;
+        _mixer = AudioMixer.Open();
+        OsdApps.Children.Clear();
+        foreach (var app in _mixer.Apps) OsdApps.Children.Add(MixerRow(app));
+        OsdApps.Visibility = OsdApps.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Morph(OsdSize.Width, OsdHeight(), 28);
+    }
+
+    void HideMixer()
+    {
+        if (_mixer == null) return;
+        OsdApps.Visibility = Visibility.Collapsed;
+        OsdApps.Children.Clear();
+        _mixer.Dispose();
+        _mixer = null;
+    }
+
+    // icono (clic silencia) · nombre · barra · porcentaje
+    FrameworkElement MixerRow(AudioMixer.App app)
+    {
+        var g = new Grid { Height = 34 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+
+        var icon = new Button { Style = (Style)FindResource("IconButton"), Width = 26, Height = 26, ToolTip = CenteredTip("Silenciar") };
+        var img = new Image { Source = app.Icon, Width = 16, Height = 16 };
+        icon.Content = app.Icon is null ? new TextBlock { Text = "\uE767", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12 } : img;
+        icon.Opacity = app.Muted ? 0.4 : 1;
+        g.Children.Add(icon);
+
+        var name = new TextBlock { Text = app.Name, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 8, 0) };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+        Grid.SetColumn(name, 1);
+        g.Children.Add(name);
+
+        var slider = new Slider { Style = (Style)FindResource("IslandSlider"), VerticalAlignment = VerticalAlignment.Center, Value = app.Volume * 100 };
+        Grid.SetColumn(slider, 2);
+        g.Children.Add(slider);
+
+        var pct = new TextBlock { Text = $"{app.Volume * 100:0}%", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
+        pct.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        Grid.SetColumn(pct, 3);
+        g.Children.Add(pct);
+
+        slider.ValueChanged += (_, e) =>
+        {
+            AudioMixer.SetVolume(app, (float)(e.NewValue / 100));
+            pct.Text = $"{e.NewValue:0}%";
+            icon.Opacity = 1;
+            OsdConnector.KeepAlive();
+        };
+        // la rueda encima de una app mueve solo esa
+        g.PreviewMouseWheel += (_, e) =>
+        {
+            slider.Value = Math.Clamp(slider.Value + (e.Delta > 0 ? 2 : -2), 0, 100);
+            e.Handled = true;
+        };
+        icon.Click += (_, _) =>
+        {
+            AudioMixer.ToggleMute(app);
+            icon.Opacity = app.Muted ? 0.4 : 1;
+            OsdConnector.KeepAlive();
+        };
+        return g;
     }
 
     // el icono silencia (solo volumen)
@@ -1408,6 +1536,12 @@ public partial class IslandWindow : Window
     }
 
     void ClipClear_Click(object sender, RoutedEventArgs e) => ClipboardHistoryConnector.Clear();
+
+    void ClipPin_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ClipItem item }) ClipboardHistoryConnector.TogglePin(item);
+        e.Handled = true;
+    }
 
     // ---------- temas ----------
 

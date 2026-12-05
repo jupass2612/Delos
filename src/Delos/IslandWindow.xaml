@@ -337,8 +337,8 @@
                 </Grid>
 
                 <!-- volumen / brillo: la isla crece y se puede mover con el mouse -->
-                <Grid x:Name="OsdView" Opacity="0" IsHitTestVisible="False" Margin="10,0,18,0"
-                      PreviewMouseWheel="Osd_MouseWheel">
+                <StackPanel x:Name="OsdView" Opacity="0" IsHitTestVisible="False" VerticalAlignment="Top">
+                <Grid x:Name="OsdMain" Height="54" Margin="10,0,18,0" PreviewMouseWheel="Osd_MouseWheel">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -354,6 +354,9 @@
                     <TextBlock x:Name="OsdPercent" Grid.Column="2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
                                TextAlignment="Right" Foreground="{DynamicResource TextPrimary}"/>
                 </Grid>
+                <!-- volumen de cada app: sale al pasar el cursor -->
+                <StackPanel x:Name="OsdApps" Margin="16,0,18,12" Visibility="Collapsed"/>
+                </StackPanel>
 
                 <!-- expandida: pestañas (inicio, bandeja, portapapeles) -->
                 <StackPanel x:Name="ExpandedView" Opacity="0" IsHitTestVisible="False" Margin="16,12,16,14">
@@ -420,7 +423,8 @@
                             </Grid>
                         </Border>
 
-                    <Grid x:Name="MediaCard" Height="64">
+                    <StackPanel x:Name="MediaCard">
+                    <Grid Height="64">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="64"/>
                             <ColumnDefinition Width="*"/>
@@ -452,6 +456,21 @@
                             <Button x:Name="NextBtn" Style="{StaticResource IconButton}" Content="&#xE893;" Click="Next_Click"/>
                         </StackPanel>
                     </Grid>
+
+                    <!-- tiempo de la cancion: arrastra para adelantar o regresar -->
+                    <Grid x:Name="TimelineRow" Margin="0,8,0,0" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="40"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TimeElapsed" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+                        <Slider x:Name="TimeSlider" Grid.Column="1" Style="{StaticResource IslandSlider}" Margin="6,0"
+                                ValueChanged="TimeSlider_ValueChanged" PreviewMouseLeftButtonUp="TimeSlider_MouseUp"/>
+                        <TextBlock x:Name="TimeTotal" Grid.Column="2" FontSize="11" VerticalAlignment="Center" TextAlignment="Right"
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                    </Grid>
+                    </StackPanel>
 
                     <Border x:Name="Divider" Height="1" Margin="0,12" Background="{DynamicResource IslandBorder}"/>
 
@@ -655,15 +674,32 @@
                                                 <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
                                                            Foreground="{DynamicResource TextSecondary}"/>
                                             </StackPanel>
-                                            <Button x:Name="CopyBtn" Grid.Column="2" Style="{StaticResource IconButton}" Width="32" Height="32"
-                                                    Content="&#xE8C8;" FontSize="12" Margin="0,0,4,0" Visibility="Hidden"
-                                                    ToolTip="Solo copiar" Click="ClipCopy_Click"/>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,4,0">
+                                                <!-- fijar: no se borra y sigue al reiniciar -->
+                                                <Button x:Name="PinBtn" Style="{StaticResource IconButton}" Width="32" Height="32"
+                                                        Content="&#xE718;" FontSize="12" Visibility="Hidden"
+                                                        ToolTip="Fijar" Click="ClipPin_Click"/>
+                                                <Button x:Name="CopyBtn" Style="{StaticResource IconButton}" Width="32" Height="32"
+                                                        Content="&#xE8C8;" FontSize="12" Visibility="Hidden"
+                                                        ToolTip="Solo copiar" Click="ClipCopy_Click"/>
+                                            </StackPanel>
                                         </Grid>
                                         <DataTemplate.Triggers>
                                             <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="RowBg" Property="Opacity" Value="0.55"/>
                                                 <Setter TargetName="CopyBtn" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="PinBtn" Property="Visibility" Value="Visible"/>
                                             </Trigger>
+                                            <!-- fijado: el alfiler siempre se ve, con el acento -->
+                                            <DataTrigger Binding="{Binding Pinned}" Value="True">
+                                                <Setter TargetName="PinBtn" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="PinBtn" Property="Content" Value="&#xE840;"/>
+                                                <Setter TargetName="PinBtn" Property="Foreground" Value="{DynamicResource Accent}"/>
+                                                <Setter TargetName="PinBtn" Property="ToolTip" Value="Quitar de fijados"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CanPin}" Value="False">
+                                                <Setter TargetName="PinBtn" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -674,7 +710,7 @@
                                    Foreground="{DynamicResource TextSecondary}"/>
 
                         <Grid x:Name="ClipFooter" Margin="0,6,0,0">
-                            <TextBlock Text="Clic para pegar en la app donde estabas" FontSize="11" VerticalAlignment="Center"
+                            <TextBlock Text="Clic para pegar · el alfiler la deja fija" FontSize="11" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextSecondary}"/>
                             <Button Content="Borrar" Style="{StaticResource SmallSecondaryButton}" HorizontalAlignment="Right" Click="ClipClear_Click"/>
                         </Grid>
