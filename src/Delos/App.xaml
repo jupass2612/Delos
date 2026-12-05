@@ -339,6 +339,44 @@
         </Style>
 
         <!-- caja de texto: 40 px, radio 8, foco con el acento -->
+        <!-- menu de cortar/copiar/pegar con el estilo de Delos
+             (el de Windows es una clase propia y no toma el estilo de los demas menus) -->
+        <ContextMenu x:Key="EditMenu" x:Shared="False">
+            <MenuItem Header="Cortar" Command="ApplicationCommands.Cut"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem.Icon>
+                    <Viewbox><Canvas Width="24" Height="24">
+                        <Path Data="M6 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M6 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" Style="{StaticResource IconStroke}"/>
+                    </Canvas></Viewbox>
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Copiar" Command="ApplicationCommands.Copy"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem.Icon>
+                    <Viewbox><Canvas Width="24" Height="24">
+                        <Path Data="M9 9h11v11H9zM5 15H4V4h11v1" Style="{StaticResource IconStroke}"/>
+                    </Canvas></Viewbox>
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Pegar" Command="ApplicationCommands.Paste"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem.Icon>
+                    <Viewbox><Canvas Width="24" Height="24">
+                        <Path Data="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9z" Style="{StaticResource IconStroke}"/>
+                    </Canvas></Viewbox>
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="Seleccionar todo" Command="ApplicationCommands.SelectAll"
+                      CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem.Icon>
+                    <Viewbox><Canvas Width="24" Height="24">
+                        <Path Data="M4 4h16v16H4zM8 12l3 3 5-6" Style="{StaticResource IconStroke}"/>
+                    </Canvas></Viewbox>
+                </MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+
         <!-- barra de desplazamiento delgada con los colores del tema (la de Windows se ve gris y vieja) -->
         <ControlTemplate x:Key="ThinThumb" TargetType="Thumb">
             <Border x:Name="T" CornerRadius="3" Background="{DynamicResource SecondaryBorder}"/>
@@ -388,6 +426,7 @@
 
         <!-- igual que TextInput, para el token -->
         <Style x:Key="PasswordInput" TargetType="PasswordBox">
+            <Setter Property="ContextMenu" Value="{StaticResource EditMenu}"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -412,6 +451,7 @@
         </Style>
 
         <Style x:Key="TextInput" TargetType="TextBox">
+            <Setter Property="ContextMenu" Value="{StaticResource EditMenu}"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>

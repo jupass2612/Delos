@@ -410,7 +410,7 @@
                                 <TextBlock x:Name="CalcHint" Grid.Column="1" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center" IsHitTestVisible="False"
                                            Text="Calcula: 125*1.16 · 3 h 20 min en minutos" Foreground="{DynamicResource TextSecondary}"
                                            TextTrimming="CharacterEllipsis"/>
-                                <TextBox x:Name="CalcBox" Grid.Column="1" Margin="8,0,0,0" FontSize="13" VerticalAlignment="Center"
+                                <TextBox x:Name="CalcBox" Grid.Column="1" ContextMenu="{StaticResource EditMenu}" Margin="8,0,0,0" FontSize="13" VerticalAlignment="Center"
                                          Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}"
                                          CaretBrush="{DynamicResource Accent}" SelectionBrush="{DynamicResource Accent}"
                                          TextChanged="CalcBox_TextChanged" PreviewKeyDown="CalcBox_KeyDown"/>
