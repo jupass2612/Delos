@@ -37,6 +37,9 @@ jobs:
           [ -z "$TAG" ] && TAG="$GITHUB_REF_NAME"
           echo "VERSION=${TAG#v}" >> $GITHUB_ENV
 
+      # si una prueba falla no se publica la version
+      - name: Pruebas
+        run: dotnet test tests/Delos.Tests/Delos.Tests.csproj -c Release
       - name: Publish
         run: dotnet publish src/Delos/Delos.csproj -c Release -r win-x64 --self-contained false -o publish -p:Version=${{ env.VERSION }}
 

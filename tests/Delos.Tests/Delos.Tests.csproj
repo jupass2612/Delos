@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- pruebas de lo que no depende de WPF: calculadora, calendario, claves y traducciones -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <!-- los archivos se toman directo de la app (no se copian) -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Delos\Services\QuickCalc.cs" Link="App\QuickCalc.cs" />
+    <Compile Include="..\..\src\Delos\Services\SecretDetector.cs" Link="App\SecretDetector.cs" />
+    <Compile Include="..\..\src\Delos\Services\LocText.cs" Link="App\LocText.cs" />
+    <Compile Include="..\..\src\Delos\Calendar\Ics.cs" Link="App\Ics.cs" />
+  </ItemGroup>
+
+</Project>
