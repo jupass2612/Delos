@@ -283,7 +283,7 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
             {
                 Text = text,
                 Preview = (t.Length > 4 ? t[..4] : "") + "••••••••••••",
-                Detail = $"Clave o token oculto · {DateTime.Now:HH:mm}",
+                Detail = Loc.T($"Clave o token oculto · {DateTime.Now:HH:mm}"),
                 Glyph = "\uE72E",
             };
         }
@@ -296,7 +296,7 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
         {
             Text = text,
             Preview = line,
-            Detail = $"{(isLink ? "Enlace" : "Texto")} · {DateTime.Now:HH:mm}",
+            Detail = Loc.T($"{(isLink ? "Enlace" : "Texto")} · {DateTime.Now:HH:mm}"),
             Glyph = isLink ? "" : "",
         };
     }
@@ -312,7 +312,7 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
         {
             Image = img,
             Thumb = thumb,
-            Preview = "Imagen",
+            Preview = Loc.T("Imagen"),
             Detail = $"{img.PixelWidth}×{img.PixelHeight} · {DateTime.Now:HH:mm}",
             Glyph = "",
         };
@@ -321,7 +321,7 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
     public static ClipItem FromFiles(string[] files) => new()
     {
         Files = files,
-        Preview = files.Length == 1 ? Path.GetFileName(files[0].TrimEnd('\\')) : $"{files.Length} archivos",
+        Preview = files.Length == 1 ? Path.GetFileName(files[0].TrimEnd('\\')) : Loc.T($"{files.Length} archivos"),
         Detail = $"{(files.Length == 1 ? Path.GetDirectoryName(files[0]) : Path.GetFileName(files[0]) + "…")} · {DateTime.Now:HH:mm}",
         Glyph = "",
     };

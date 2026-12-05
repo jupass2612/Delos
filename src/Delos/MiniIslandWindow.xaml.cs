@@ -177,7 +177,7 @@ public partial class MiniIslandWindow : Window
         Pill.Visibility = Visibility.Visible;
         AlertGlyph.Text = a.GlyphText;
         AlertTitle.Text = a.Title;
-        AlertSubtitle.Text = a.Subtitle ?? "";
+        AlertSubtitle.Text = Loc.T(a.Subtitle ?? "");
         AlertChip.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, a.IsDanger ? "DangerChip" : "IslandChip");
         AlertGlyph.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, a.IsDanger ? "Danger" : "IconBrush");
         AlertSubtitle.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, a.IsDanger ? "Danger" : "TextSecondary");

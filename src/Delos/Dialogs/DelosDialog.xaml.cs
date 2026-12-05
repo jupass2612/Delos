@@ -30,11 +30,11 @@ public partial class DelosDialog : Window
     {
         var d = new DelosDialog();
         d.SetIcon(UpdateIcon, danger: false);
-        d.TitleText.Text = $"Actualizar a v{version}";
-        d.MessageText.Text = "Delos se cierra unos segundos y vuelve a abrir con la versión nueva.";
+        d.TitleText.Text = Loc.T($"Actualizar a v{version}");
+        d.MessageText.Text = Loc.T("Delos se cierra unos segundos y vuelve a abrir con la versión nueva.");
         d.SetLink("Ver novedades", $"https://github.com/jupass2612/Delos/releases/tag/v{version}");
-        d.SecondaryBtn.Content = "Después";
-        d.PrimaryBtn.Content = "Actualizar ahora";
+        d.SecondaryBtn.Content = Loc.T("Después");
+        d.PrimaryBtn.Content = Loc.T("Actualizar ahora");
         return d.ShowModal();
     }
 
@@ -43,13 +43,13 @@ public partial class DelosDialog : Window
     {
         var d = new DelosDialog();
         d.SetIcon(AlertIcon, danger: true);
-        d.TitleText.Text = "Delos tuvo un problema";
-        d.MessageText.Text = "La isla se cerró por un error inesperado. El detalle quedó guardado.";
+        d.TitleText.Text = Loc.T("Delos tuvo un problema");
+        d.MessageText.Text = Loc.T("La isla se cerró por un error inesperado. El detalle quedó guardado.");
         d.CodeBox.Visibility = Visibility.Visible;
         d.CodeText.Text = ex.GetType().Name;
-        d.CodePath.Text = @"%APPDATA%\Delos\crash.log";
-        d.SecondaryBtn.Content = "Ver registro";
-        d.PrimaryBtn.Content = "Reiniciar Delos";
+        d.CodePath.Text = Loc.T(@"%APPDATA%\Delos\crash.log");
+        d.SecondaryBtn.Content = Loc.T("Ver registro");
+        d.PrimaryBtn.Content = Loc.T("Reiniciar Delos");
 
         // ver registro no cierra el aviso
         d._secondaryCloses = false;
@@ -65,12 +65,12 @@ public partial class DelosDialog : Window
     {
         var d = new DelosDialog();
         d.SetIcon(TimerIcon, danger: false);
-        d.TitleText.Text = "Temporizador";
-        d.MessageText.Text = "¿Cuántos minutos? (de 1 a 600)";
+        d.TitleText.Text = Loc.T("Temporizador");
+        d.MessageText.Text = Loc.T("¿Cuántos minutos? (de 1 a 600)");
         d.InputBox.Visibility = Visibility.Visible;
-        d.InputBox.Text = "30";
-        d.SecondaryBtn.Content = "Cancelar";
-        d.PrimaryBtn.Content = "Iniciar";
+        d.InputBox.Text = Loc.T("30");
+        d.SecondaryBtn.Content = Loc.T("Cancelar");
+        d.PrimaryBtn.Content = Loc.T("Iniciar");
         d.Loaded += (_, _) =>
         {
             d.Activate();
@@ -84,10 +84,10 @@ public partial class DelosDialog : Window
     public static void About(string version)
     {
         var d = new DelosDialog();
-        d.TitleBarText.Text = "Acerca de";
+        d.TitleBarText.Text = Loc.T("Acerca de");
         d.MessagePanel.Visibility = Visibility.Collapsed;
         d.AboutPanel.Visibility = Visibility.Visible;
-        d.AboutVersion.Text = $"{version} · tema {ThemeService.Current.Name}";
+        d.AboutVersion.Text = Loc.T($"{version} · tema {ThemeService.Current.Name}");
         d.Show();
         d.Activate();
     }

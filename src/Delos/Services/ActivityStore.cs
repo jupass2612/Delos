@@ -29,6 +29,9 @@ public sealed class ActivityStore
     // para los conectores internos (ya en el hilo de UI); sus botones los atiende local
     public string? UpsertLocal(ActivityRequest r, Action<string>? local)
     {
+        r.Title = Loc.Tn(r.Title);
+        r.Subtitle = Loc.Tn(r.Subtitle);
+        if (r.Actions != null) foreach (var x in r.Actions) x.Label = Loc.T(x.Label);
         var id = Upsert(r);
         if (id is not null && Items.FirstOrDefault(a => a.Id == id) is { } item) item.LocalHandler = local;
         return id;

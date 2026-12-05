@@ -232,6 +232,25 @@
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Idioma" Style="{StaticResource RowTitle}"/>
+                                <TextBlock x:Name="LangNote" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="LangRestart" Content="Reiniciar" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                        Visibility="Collapsed" Click="Restart_Click"/>
+                                <Border Padding="3" CornerRadius="8" VerticalAlignment="Center"
+                                        Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="LangEs" Content="Español" Tag="es" GroupName="Lang" Style="{StaticResource Segment}" Checked="Lang_Checked"/>
+                                        <RadioButton x:Name="LangEn" Content="English" Tag="en" GroupName="Lang" Style="{StaticResource Segment}" Checked="Lang_Checked"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Mini isla en las otras pantallas" Style="{StaticResource RowTitle}"/>
                                 <TextBlock Text="Un punto con las marcas; deja el cursor encima y se abre la isla completa ahí" Style="{StaticResource RowDesc}"/>
                             </StackPanel>

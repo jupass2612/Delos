@@ -69,6 +69,9 @@ public sealed class UserSettings
     // chica / normal / grande
     public string IslandSize { get; set; } = "normal";
 
+    // es / en; vacio = el de Windows
+    public string? Language { get; set; }
+
     // atajos elegidos por accion (toggle, hide, mic, color, settings): "Ctrl+Alt+Space", "" = sin atajo; sin entrada = de fabrica
     public Dictionary<string, string>? Hotkeys { get; set; }
 }

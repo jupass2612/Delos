@@ -140,11 +140,11 @@ public partial class IslandWindow : Window
         _timelineTimer.Tick += (_, _) => RefreshTimeline();
         _media.TimelineChanged += () => Dispatcher.BeginInvoke(new Action(RefreshTimeline));
 
-        TabHome.ToolTip = CenteredTip("Inicio");
-        TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
-        TabClip.ToolTip = CenteredTip("Portapapeles");
-        StatsText.ToolTip = CenteredTip("Procesador, memoria y temperatura");
-        AudioBtn.ToolTip = CenteredTip("Salida de audio");
+        TabHome.ToolTip = CenteredTip(Loc.T("Inicio"));
+        TabShelf.ToolTip = CenteredTip(Loc.T("Bandeja de archivos"));
+        TabClip.ToolTip = CenteredTip(Loc.T("Portapapeles"));
+        StatsText.ToolTip = CenteredTip(Loc.T("Procesador, memoria y temperatura"));
+        AudioBtn.ToolTip = CenteredTip(Loc.T("Salida de audio"));
 
         _media.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
         _store.Changed += Refresh;
@@ -156,9 +156,9 @@ public partial class IslandWindow : Window
         BuildThemeMenu();
 
         // tooltips centrados abajo del boton
-        PrevBtn.ToolTip = CenteredTip("Anterior");
-        PlayBtn.ToolTip = CenteredTip("Reproducir");
-        NextBtn.ToolTip = CenteredTip("Siguiente");
+        PrevBtn.ToolTip = CenteredTip(Loc.T("Anterior"));
+        PlayBtn.ToolTip = CenteredTip(Loc.T("Reproducir"));
+        NextBtn.ToolTip = CenteredTip(Loc.T("Siguiente"));
         _updates.StateChanged += () => Dispatcher.BeginInvoke(new Action(UpdateUpdateMenu));
         UpdateUpdateMenu();
         ThemeService.Changed += OnThemeChanged;
@@ -246,7 +246,7 @@ public partial class IslandWindow : Window
     void ApplyHotkeyTexts()
     {
         var open = Hotkeys.ActiveText(HotkeyToggleExpand);
-        EmptyHint.Text = open is null ? "Sin actividades por ahora" : $"Sin actividades por ahora\n{open} abre y cierra la isla";
+        EmptyHint.Text = Loc.T(open is null ? "Sin actividades por ahora" : $"Sin actividades por ahora\n{open} abre y cierra la isla");
         MicMenu.InputGestureText = Hotkeys.ActiveText(HotkeyMic) ?? "";
         ColorMenu.InputGestureText = Hotkeys.ActiveText(HotkeyColor) ?? "";
         SettingsMenu.InputGestureText = Hotkeys.ActiveText(HotkeySettings) ?? "";
@@ -700,7 +700,7 @@ public partial class IslandWindow : Window
             SetArt(ActArt, _media.Art);
             ActGlyph.Text = Glyphs.Music;
             ActGlyph.Visibility = _media.Art is null ? Visibility.Visible : Visibility.Collapsed;
-            ActTitle.Text = _media.Title ?? "Reproduciendo";
+            ActTitle.Text = _media.Title ?? Loc.T("Reproduciendo");
             ActSubtitle.Text = _media.Artist ?? "";
             ActSubtitle.Visibility = string.IsNullOrEmpty(_media.Artist) ? Visibility.Collapsed : Visibility.Visible;
             ActTitle.MaxWidth = string.IsNullOrEmpty(_media.Artist) ? 250 : 170;
@@ -731,7 +731,7 @@ public partial class IslandWindow : Window
         MediaCard.Visibility = _media.HasSession ? Visibility.Visible : Visibility.Collapsed;
         if (_media.HasSession)
         {
-            MediaTitle.Text = _media.Title ?? "Sin título";
+            MediaTitle.Text = _media.Title ?? Loc.T("Sin título");
             MediaArtist.Text = _media.Artist ?? "";
             SetArt(MediaArt, _media.Art);
             PlayPauseGlyph.Text = _media.IsPlaying ? Glyphs.Pause : Glyphs.Play;
@@ -832,7 +832,7 @@ public partial class IslandWindow : Window
         var muted = MicConnector.IsMuted ? Visibility.Visible : Visibility.Collapsed;
         IdleMic.Visibility = muted;
         ActMic.Visibility = muted;
-        MicMenu.Header = MicConnector.IsMuted ? "Activar micrófono" : "Silenciar micrófono";
+        MicMenu.Header = Loc.T(MicConnector.IsMuted ? "Activar micrófono" : "Silenciar micrófono");
         MicMenu.IsEnabled = SettingsService.Current.MicConnector;
         UpdateViz();
 
@@ -843,10 +843,10 @@ public partial class IslandWindow : Window
         ShelfCount.Text = files.ToString();
         ShelfCount.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
         DropZone.Visibility = files == 0 || _dragOver ? Visibility.Visible : Visibility.Collapsed;
-        DropTitle.Text = _dragOver ? "Suelta para agregarlos" : "Suelta aquí tus archivos";
+        DropTitle.Text = Loc.T(_dragOver ? "Suelta para agregarlos" : "Suelta aquí tus archivos");
         DropBorder.SetResourceReference(Shape.StrokeProperty, _dragOver ? "Accent" : "SecondaryBorder");
         ShelfHost.Visibility = ShelfFooter.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
-        DragAllText.Text = files == 1 ? "Arrastrar" : $"Arrastrar los {files}";
+        DragAllText.Text = Loc.T(files == 1 ? "Arrastrar" : $"Arrastrar los {files}");
 
         // portapapeles
         var clips = ClipboardHistoryConnector.Items.Count;
@@ -867,7 +867,7 @@ public partial class IslandWindow : Window
     {
         if (_state != IslandState.Expanded) return;
         var t = SystemMonitor.Temperature is { } c ? $" · {c:0}°C" : "";
-        StatsText.Text = $"CPU {SystemMonitor.Cpu:0}% · RAM {SystemMonitor.Ram:0}%{t}";
+        StatsText.Text = Loc.T($"CPU {SystemMonitor.Cpu:0}% · RAM {SystemMonitor.Ram:0}%{t}");
     }
 
     void Tab_Checked(object sender, RoutedEventArgs e)
@@ -1155,9 +1155,9 @@ public partial class IslandWindow : Window
         var bright = OsdConnector.IsBrightness;
         var level = bright ? OsdConnector.Level : (OsdConnector.Muted ? 0 : OsdConnector.Level);
 
-        OsdTitle.Text = bright ? "Brillo" : OsdConnector.Muted ? "Volumen · silenciado" : "Volumen";
-        OsdIcon.Content = bright ? "\uE706" : OsdConnector.Muted || level < 0.01 ? "\uE74F" : level < 0.34 ? "\uE993" : level < 0.67 ? "\uE994" : "\uE995";
-        OsdIcon.ToolTip = bright ? null : OsdConnector.Muted ? "Quitar silencio" : "Silenciar";
+        OsdTitle.Text = Loc.T(bright ? "Brillo" : OsdConnector.Muted ? "Volumen · silenciado" : "Volumen");
+        OsdIcon.Content = (bright ? "\uE706" : OsdConnector.Muted || level < 0.01 ? "\uE74F" : level < 0.34 ? "\uE993" : level < 0.67 ? "\uE994" : "\uE995");
+        OsdIcon.ToolTip = Loc.Tn(bright ? null : OsdConnector.Muted ? "Quitar silencio" : "Silenciar");
         OsdPercent.Text = $"{level * 100:0}%";
 
         // mientras arrastras no se pelea con lo que dice Windows
@@ -1221,7 +1221,7 @@ public partial class IslandWindow : Window
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
 
-        var icon = new Button { Style = (Style)FindResource("IconButton"), Width = 26, Height = 26, ToolTip = CenteredTip("Silenciar") };
+        var icon = new Button { Style = (Style)FindResource("IconButton"), Width = 26, Height = 26, ToolTip = CenteredTip(Loc.T("Silenciar")) };
         var img = new Image { Source = app.Icon, Width = 16, Height = 16 };
         icon.Content = app.Icon is null ? new TextBlock { Text = "\uE767", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12 } : img;
         icon.Opacity = app.Muted ? 0.4 : 1;
@@ -1341,7 +1341,7 @@ public partial class IslandWindow : Window
             var text = double.TryParse(value.Replace(",", ""), System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out _) && !r.Contains(' ') ? value.Replace(",", "") : r;
             try { Clipboard.SetText(text); } catch { }
-            CalcResult.Text = "Copiado ✓";
+            CalcResult.Text = Loc.T("Copiado ✓");
             e.Handled = true;
             // al segundo y medio vuelve a mostrar el resultado
             var shown = CalcBox.Text;
@@ -1359,7 +1359,7 @@ public partial class IslandWindow : Window
     {
         var menu = new ContextMenu { PlacementTarget = AudioBtn, Placement = PlacementMode.Bottom };
         var outputs = AudioOutputs.List();
-        if (outputs.Count == 0) menu.Items.Add(new MenuItem { Header = "Sin salidas de audio", IsEnabled = false });
+        if (outputs.Count == 0) menu.Items.Add(new MenuItem { Header = Loc.T("Sin salidas de audio"), IsEnabled = false });
         foreach (var o in outputs)
         {
             var item = new MenuItem { Header = o.Name, IsChecked = o.IsDefault };
@@ -1621,7 +1621,7 @@ public partial class IslandWindow : Window
     {
         TitleMenuItem.InputGestureText = _updates.VersionText;
         ApplyUpdateMenu.Visibility = _updates.HasPending ? Visibility.Visible : Visibility.Collapsed;
-        ApplyUpdateMenu.Header = $"Actualizar a v{_updates.PendingVersion}";
+        ApplyUpdateMenu.Header = Loc.T($"Actualizar a v{_updates.PendingVersion}");
     }
 
     void CheckUpdates_Click(object sender, RoutedEventArgs e) => _ = _updates.CheckAsync(silent: false);

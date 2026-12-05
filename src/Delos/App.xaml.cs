@@ -99,6 +99,7 @@ public partial class App : Application
         }
 
         SettingsService.Load();
+        Loc.Init();
         ThemeService.LoadSaved();
         ShelfService.Load();
         SystemMonitor.Start();

@@ -29,8 +29,8 @@ public partial class SettingsWindow : Window
         LoadValues();
 
         DataDirText.Text = AppPaths.DataDir;
-        AboutVersion.Text = $"{_updates.VersionText} · tema {ThemeService.Current.Name}";
-        ApiStatusText.Text = $"Escuchando en localhost:{Settings.ApiPort}";
+        AboutVersion.Text = Loc.T($"{_updates.VersionText} · tema {ThemeService.Current.Name}");
+        ApiStatusText.Text = Loc.T($"Escuchando en localhost:{Settings.ApiPort}");
         CurlText.Text = CurlExample;
 
         _updates.StateChanged += OnUpdatesChanged;
@@ -78,6 +78,8 @@ public partial class SettingsWindow : Window
         SpeedFast.IsChecked = s.OpenSpeed == "rapido";
         SpeedNormal.IsChecked = s.OpenSpeed is not ("rapido" or "lento");
         SpeedSlow.IsChecked = s.OpenSpeed == "lento";
+        LangEs.IsChecked = Loc.En == false;
+        LangEn.IsChecked = Loc.En;
         SizeSmall.IsChecked = s.IslandSize == "chica";
         SizeNormal.IsChecked = s.IslandSize is not ("chica" or "grande");
         SizeLarge.IsChecked = s.IslandSize == "grande";
@@ -106,7 +108,7 @@ public partial class SettingsWindow : Window
         GitHubToggle.IsChecked = s.GitHubConnector;
         ServersBox.Text = s.Servers ?? "";
         ReposBox.Text = s.GitHubRepos ?? "";
-        TokenStatus.Text = string.IsNullOrEmpty(s.GitHubTokenProtected) ? "Sin token: solo repos públicos." : "Token guardado. Para quitarlo, guarda la caja vacía.";
+        TokenStatus.Text = Loc.T(string.IsNullOrEmpty(s.GitHubTokenProtected) ? "Sin token: solo repos públicos." : "Token guardado. Para quitarlo, guarda la caja vacía.");
         IcsBox.Text = s.MeetingsIcsUrl ?? "";
         foreach (RadioButton opt in ScreenOptions.Children)
             opt.IsChecked = (string)opt.Tag == s.Screen;
@@ -184,7 +186,7 @@ public partial class SettingsWindow : Window
 
             // nombre y, abajo, el estado
             var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
-            left.Children.Add(new TextBlock { Text = a.Name, Style = (Style)FindResource("RowTitle") });
+            left.Children.Add(new TextBlock { Text = Loc.T(a.Name), Style = (Style)FindResource("RowTitle") });
             var (note, bad) = _hotkeyMessage is { } m && m.Id == a.Id ? (m.Text, m.Bad)
                 : _capturing == a ? ("Presiona la combinación · Esc cancela · Supr lo quita. Si no pasa nada, otra app ya la tiene", false)
                 : status switch
@@ -196,7 +198,7 @@ public partial class SettingsWindow : Window
                 };
             if (note.Length > 0)
             {
-                var desc = new TextBlock { Text = note, Style = (Style)FindResource("RowDesc") };
+                var desc = new TextBlock { Text = Loc.T(note), Style = (Style)FindResource("RowDesc") };
                 if (bad) desc.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
                 left.Children.Add(desc);
             }
@@ -208,7 +210,7 @@ public partial class SettingsWindow : Window
             if (_capturing == a)
                 keys.Children.Add(Chip("…", accent: true));
             else if (text is null)
-                keys.Children.Add(new TextBlock { Text = "—", Style = (Style)FindResource("RowDesc"), VerticalAlignment = VerticalAlignment.Center });
+                keys.Children.Add(new TextBlock { Text = Loc.T("—"), Style = (Style)FindResource("RowDesc"), VerticalAlignment = VerticalAlignment.Center });
             else
                 foreach (var k in SplitKeys(text)) keys.Children.Add(Chip(k, accent: false));
             Grid.SetColumn(keys, 1);
@@ -221,7 +223,7 @@ public partial class SettingsWindow : Window
             buttons.Children.Add(change);
             if (custom != null && _capturing != a)
             {
-                var reset = new Button { Content = "↺", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Regresar al de fábrica" };
+                var reset = new Button { Content = Loc.T("↺"), Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(6, 0, 0, 0), ToolTip = Loc.T("Regresar al de fábrica") };
                 reset.Click += (_, _) => SetHotkey(a, null);
                 buttons.Children.Add(reset);
             }
@@ -233,8 +235,8 @@ public partial class SettingsWindow : Window
             HotkeyRows.Children.Add(row);
         }
 
-        HotkeysNote.Text = moved.Count == 0 ? "" :
-            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), por eso Delos usa otro. Puedes elegir el que quieras con Cambiar.";
+        HotkeysNote.Text = moved.Count == 0 ? "" : Loc.T(
+            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), por eso Delos usa otro. Puedes elegir el que quieras con Cambiar.");
     }
 
     // "Ctrl+Alt+Shift+," -> Ctrl, Alt, Shift, ","  (el "+" como tecla tambien)
@@ -356,7 +358,7 @@ public partial class SettingsWindow : Window
 
         foreach (var (label, value) in options)
         {
-            var rb = new RadioButton { Content = label, Tag = value, GroupName = "Screen", Style = (Style)FindResource("Segment") };
+            var rb = new RadioButton { Content = Loc.T(label), Tag = value, GroupName = "Screen", Style = (Style)FindResource("Segment") };
             rb.Checked += (_, _) => { if (!_loading) SettingsService.Update(x => x.Screen = value); };
             ScreenOptions.Children.Add(rb);
         }
@@ -377,7 +379,7 @@ public partial class SettingsWindow : Window
 
     void OnThemeChanged(IslandTheme t)
     {
-        AboutVersion.Text = $"{_updates.VersionText} · tema {t.Name}";
+        AboutVersion.Text = Loc.T($"{_updates.VersionText} · tema {t.Name}");
         LoadValues();
     }
 
@@ -385,7 +387,7 @@ public partial class SettingsWindow : Window
     {
         VersionText.Text = _updates.VersionText;
         ApplyUpdateBtn.Visibility = _updates.HasPending ? Visibility.Visible : Visibility.Collapsed;
-        ApplyUpdateBtn.Content = $"Actualizar a v{_updates.PendingVersion}";
+        ApplyUpdateBtn.Content = Loc.T($"Actualizar a v{_updates.PendingVersion}");
     });
 
     // ---------- navegacion ----------
@@ -401,7 +403,7 @@ public partial class SettingsWindow : Window
         PageConnectors.Visibility = Show(NavConnectors);
         PageUpdates.Visibility = Show(NavUpdates);
         PageAbout.Visibility = Show(NavAbout);
-        if (NavAbout.IsChecked == true) AboutUsage.Text = "Consumo de Delos: " + UsageMonitor.Summary;
+        if (NavAbout.IsChecked == true) AboutUsage.Text = Loc.T("Consumo de Delos: " + UsageMonitor.Summary);
     }
 
     static Visibility Show(RadioButton nav) => nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -467,7 +469,7 @@ public partial class SettingsWindow : Window
         var list = Connectors.ServersConnector.Parse(ServersBox.Text);
         SettingsService.Update(s => s.Servers = list.Length == 0 ? null : string.Join(", ", list));
         ServersBox.Text = SettingsService.Current.Servers ?? "";
-        ServersStatus.Text = list.Length == 0 ? "Sin servidores." : $"Revisando {list.Length} cada 30 s. Avisa tras dos fallas seguidas.";
+        ServersStatus.Text = Loc.T(list.Length == 0 ? "Sin servidores." : $"Revisando {list.Length} cada 30 s. Avisa tras dos fallas seguidas.");
     }
 
     async void SaveRepos_Click(object sender, RoutedEventArgs e)
@@ -477,19 +479,19 @@ public partial class SettingsWindow : Window
         ReposBox.Text = SettingsService.Current.GitHubRepos ?? "";
         if (list.Length == 0)
         {
-            ReposStatus.Text = "Sin repositorios.";
+            ReposStatus.Text = Loc.T("Sin repositorios.");
             return;
         }
-        ReposStatus.Text = "Guardado. Se revisa cada 45 s…";
+        ReposStatus.Text = Loc.T("Guardado. Se revisa cada 45 s…");
         await Task.Delay(TimeSpan.FromSeconds(3));
-        ReposStatus.Text = Connectors.GitHubConnector.LastError ?? $"Siguiendo {list.Length} repositorio(s).";
+        ReposStatus.Text = Loc.T(Connectors.GitHubConnector.LastError ?? $"Siguiendo {list.Length} repositorio(s).");
     }
 
     void SaveToken_Click(object sender, RoutedEventArgs e)
     {
         SettingsService.GitHubToken = TokenBox.Password;
         TokenBox.Clear();
-        TokenStatus.Text = SettingsService.GitHubToken is null ? "Token quitado: solo repos públicos." : "Token guardado (cifrado con tu cuenta de Windows).";
+        TokenStatus.Text = Loc.T(SettingsService.GitHubToken is null ? "Token quitado: solo repos públicos." : "Token guardado (cifrado con tu cuenta de Windows).");
     }
 
     async void SaveCity_Click(object sender, RoutedEventArgs e)
@@ -498,16 +500,16 @@ public partial class SettingsWindow : Window
         SettingsService.Update(s => s.WeatherCity = city.Length == 0 ? null : city);
         if (!SettingsService.Current.WeatherConnector)
         {
-            CityStatus.Text = "Guardada. Prende el clima para verlo en la isla.";
+            CityStatus.Text = Loc.T("Guardada. Prende el clima para verlo en la isla.");
             return;
         }
 
-        CityStatus.Text = "Buscando el clima…";
+        CityStatus.Text = Loc.T("Buscando el clima…");
         // el conector vuelve a buscar al cambiar el ajuste; se espera un poco para mostrar el resultado
         await Task.Delay(TimeSpan.FromSeconds(4));
         CityStatus.Text = Connectors.WeatherConnector.Temp is { } t
             ? $"{Connectors.WeatherConnector.Place}: {t:0}°"
-            : Connectors.WeatherConnector.Status ?? "No se encontró la ciudad; prueba con otro nombre.";
+            : Loc.T(Connectors.WeatherConnector.Status ?? "No se encontró la ciudad; prueba con otro nombre.");
     }
 
     async void SaveIcs_Click(object sender, RoutedEventArgs e)
@@ -516,16 +518,16 @@ public partial class SettingsWindow : Window
         SettingsService.Update(s => s.MeetingsIcsUrl = url.Length == 0 ? null : url);
         if (url.Length == 0)
         {
-            IcsStatus.Text = "Sin enlace: solo se usa Outlook clásico.";
+            IcsStatus.Text = Loc.T("Sin enlace: solo se usa Outlook clásico.");
             return;
         }
 
-        IcsStatus.Text = "Revisando el calendario…";
+        IcsStatus.Text = Loc.T("Revisando el calendario…");
         // el conector baja el .ics al cambiar el ajuste; se espera un poco para mostrar el resultado
         await Task.Delay(TimeSpan.FromSeconds(4));
-        IcsStatus.Text = Connectors.MeetingsConnector.LastIcsError is { } err
+        IcsStatus.Text = Loc.T(Connectors.MeetingsConnector.LastIcsError is { } err
             ? $"No se pudo leer: {err}"
-            : "Listo. Se revisa cada 10 minutos.";
+            : "Listo. Se revisa cada 10 minutos.");
     }
 
     // ---------- general ----------
@@ -537,6 +539,15 @@ public partial class SettingsWindow : Window
     }
 
     void Restart_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).Restart();
+
+    // el idioma se aplica al reiniciar (todas las ventanas se traducen al abrirse)
+    void Lang_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not RadioButton { Tag: string lang }) return;
+        SettingsService.Update(s => s.Language = lang);
+        LangNote.Text = (lang == "en") == Loc.En ? "" : lang == "en" ? "Applies after restarting Delos" : "Se aplica al reiniciar Delos";
+        LangRestart.Visibility = LangNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     void Size_Checked(object sender, RoutedEventArgs e)
     {
@@ -555,7 +566,7 @@ public partial class SettingsWindow : Window
         try
         {
             SettingsService.Export(dlg.FileName);
-            ExportStatus.Text = $"Guardada en {System.IO.Path.GetFileName(dlg.FileName)}";
+            ExportStatus.Text = Loc.T($"Guardada en {System.IO.Path.GetFileName(dlg.FileName)}");
         }
         catch (Exception ex) { ExportStatus.Text = $"No se pudo guardar: {ex.Message}"; }
     }
@@ -573,7 +584,7 @@ public partial class SettingsWindow : Window
         ThemeService.LoadSaved();
         LoadValues();
         BuildHotkeys();
-        ExportStatus.Text = "Listo: se cargó la configuración";
+        ExportStatus.Text = Loc.T("Listo: se cargó la configuración");
     }
 
     void Reset_Click(object sender, RoutedEventArgs e)
@@ -603,7 +614,7 @@ public partial class SettingsWindow : Window
         }
         catch
         {
-            ApiStatusText.Text = "La API no está disponible (¿puerto ocupado?)";
+            ApiStatusText.Text = Loc.T("La API no está disponible (¿puerto ocupado?)");
         }
     }
 

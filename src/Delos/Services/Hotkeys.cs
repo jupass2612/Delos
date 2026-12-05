@@ -36,7 +36,11 @@ public static class Hotkeys
     static readonly Dictionary<int, (string? Text, Status Status)> _state = new();
     public static event System.Action? Changed;
 
-    public static string? Text(int id) => _state.TryGetValue(id, out var s) ? s.Text : null;
+    public static string? Text(int id) => _state.TryGetValue(id, out var s) ? Shown(s.Text) : null;
+
+    // en ingles las teclas con nombre en español
+    static string? Shown(string? text) => text is null || !Loc.En ? text
+        : text.Replace("Espacio", "Space").Replace("RePág", "PgUp").Replace("AvPág", "PgDn").Replace("Inicio", "Home").Replace("Fin", "End");
     // solo si de verdad quedo registrado
     public static string? ActiveText(int id) => StatusOf(id) is Status.Ok or Status.Fallback ? Text(id) : null;
     public static Status StatusOf(int id) => _state.TryGetValue(id, out var s) ? s.Status : Status.Off;
@@ -75,7 +79,7 @@ public static class Hotkeys
                 var d = a.Defaults[i];
                 if (!RegisterHotKey(hwnd, a.Id, d.Mods | MOD_NOREPEAT, d.Vk)) continue;
                 _state[a.Id] = (d.Text, i == 0 ? Status.Ok : Status.Fallback);
-                if (i > 0) moved.Add($"{a.Name}: {d.Text}");
+                if (i > 0) moved.Add($"{Loc.T(a.Name)}: {Shown(d.Text)}");
                 break;
             }
         }
