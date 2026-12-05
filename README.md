@@ -99,6 +99,16 @@ Para el enlace `.ics`: Outlook → Configuración → Calendario → Calendarios
 
 Se configuran en *Ajustes → Apariencia*.
 
+## Más cosas de la isla
+
+- **Barra de la canción**: en la tarjeta de música, tiempo transcurrido y total; arrastra o haz clic para adelantar o regresar (si la app lo permite, como Spotify).
+- **Volumen por app**: al pasar el cursor por la barra de volumen salen las apps que tienen sonido, cada una con su barra; clic en el icono la silencia.
+- **Fijar en el portapapeles**: el alfiler deja un elemento arriba, *Borrar* no lo quita y sigue al reiniciar (se guarda cifrado con tu cuenta de Windows).
+- **Tamaño**: chica, normal o grande en *Ajustes → Apariencia*.
+- **Idioma**: español o inglés en *Ajustes → General* (se aplica al reiniciar).
+- **Pasar la configuración a otra PC**: *Ajustes → General → Exportar / Importar* (sin el token de GitHub).
+- **Consumo**: *Ajustes → Acerca de* muestra el CPU y la memoria de Delos; el resumen de cada día queda en `%APPDATA%\Delos\uso.json`.
+
 ## Más atajos
 
 Todos los atajos se pueden cambiar en *Ajustes → Atajos*: *Cambiar* y presiona la combinación (debe llevar Ctrl, Alt o Win; Supr lo quita, ↺ lo regresa al de fábrica). Si otra app ya tiene uno de fábrica, Delos usa una alternativa y te avisa.
