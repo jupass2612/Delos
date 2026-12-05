@@ -70,6 +70,79 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Visibility" Value="Collapsed"/>
         </Style>
+        <!-- barra de volumen / brillo -->
+        <Style x:Key="SliderFill" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Height="6" CornerRadius="3" Background="{DynamicResource Accent}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderEmpty" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SliderThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Width="18" Height="18" Background="Transparent">
+                            <Ellipse x:Name="Knob" Width="14" Height="14" Fill="{DynamicResource TextPrimary}"
+                                     Stroke="{DynamicResource IslandBg}" StrokeThickness="2"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Knob" Property="Width" Value="16"/>
+                                <Setter TargetName="Knob" Property="Height" Value="16"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="IslandSlider" TargetType="Slider">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="SmallChange" Value="2"/>
+            <Setter Property="LargeChange" Value="10"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Height="22" Background="Transparent">
+                            <Border Height="6" CornerRadius="3" Background="{DynamicResource Track}" VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderEmpty}"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SliderThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <!-- la ventana es transparente; solo la pildora recibe clics -->
@@ -261,6 +334,25 @@
                             <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
                         </Border>
                     </StackPanel>
+                </Grid>
+
+                <!-- volumen / brillo: la isla crece y se puede mover con el mouse -->
+                <Grid x:Name="OsdView" Opacity="0" IsHitTestVisible="False" Margin="10,0,18,0"
+                      PreviewMouseWheel="Osd_MouseWheel">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="44"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="OsdIcon" Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="15"
+                            Foreground="{DynamicResource IconBrush}" Click="OsdIcon_Click"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,12,0">
+                        <TextBlock x:Name="OsdTitle" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                        <Slider x:Name="OsdSlider" Style="{StaticResource IslandSlider}" Margin="0,2,0,0"
+                                ValueChanged="OsdSlider_ValueChanged"/>
+                    </StackPanel>
+                    <TextBlock x:Name="OsdPercent" Grid.Column="2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextAlignment="Right" Foreground="{DynamicResource TextPrimary}"/>
                 </Grid>
 
                 <!-- expandida: pestañas (inicio, bandeja, portapapeles) -->

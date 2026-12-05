@@ -131,6 +131,12 @@ public sealed class ActivityStore
         Changed?.Invoke();
     }
 
+    // reinicia el tiempo de vida sin tocar la actividad (la barra de volumen mientras la usas)
+    public void Touch(string id, int seconds)
+    {
+        if (Contains(id)) SetTtl(id, seconds);
+    }
+
     void SetTtl(string id, int? seconds)
     {
         StopTimer(id);

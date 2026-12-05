@@ -21,7 +21,8 @@ namespace Delos;
 
 public partial class IslandWindow : Window
 {
-    enum IslandState { Idle, Activity, Expanded }
+    // Osd: barra de volumen o brillo que se puede mover con el mouse
+    enum IslandState { Idle, Activity, Osd, Expanded }
 
     const int HotkeyToggleExpand = 1;
     const int HotkeyToggleHidden = 2;
@@ -34,6 +35,7 @@ public partial class IslandWindow : Window
     // la ventana mide 520; se deja aire para la sombra
     const double MaxExpandedHeight = 500;
     static readonly Size ActivitySize = new(380, 40);
+    static readonly Size OsdSize = new(420, 56);
     const double ExpandedWidth = 420;
 
     public static readonly DependencyProperty PillRadiusProperty = DependencyProperty.Register(
@@ -81,6 +83,10 @@ public partial class IslandWindow : Window
     ShelfItem? _pressedTile;
     bool _pressedAll;
 
+    // barra de volumen: sigue abierta mientras el cursor esta encima
+    readonly DispatcherTimer _osdHover = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    bool _syncingOsd;
+
     // modo oculto
     readonly DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     bool _tucked;
@@ -121,6 +127,7 @@ public partial class IslandWindow : Window
         SystemMonitor.Sampled += RefreshStats;
         _vizTimer.Tick += VizTick;
         _edgeTimer.Tick += EdgeTick;
+        _osdHover.Tick += OsdHoverTick;
 
         TabHome.ToolTip = CenteredTip("Inicio");
         TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
@@ -376,6 +383,13 @@ public partial class IslandWindow : Window
 
     void Pill_MouseEnter(object sender, MouseEventArgs e)
     {
+        // la barra de volumen no se esquiva: es para usarla
+        if (_state == IslandState.Osd)
+        {
+            _osdHover.Start();
+            OsdConnector.KeepAlive();
+            return;
+        }
         if (_state == IslandState.Expanded || _dwellTimer.IsEnabled) return;
         StartDodge();
     }
@@ -472,9 +486,9 @@ public partial class IslandWindow : Window
     // ---------- estados y animaciones ----------
 
     IslandState ResolveCompactState() =>
-        _store.Items.Count > 0 || (_media.HasSession && _media.IsPlaying)
-            ? IslandState.Activity
-            : IslandState.Idle;
+        _store.Top?.Id == OsdConnector.ActivityId && SettingsService.Current.OsdConnector ? IslandState.Osd
+        : _store.Items.Count > 0 || (_media.HasSession && _media.IsPlaying) ? IslandState.Activity
+        : IslandState.Idle;
 
     void SetState(IslandState next, bool force = false)
     {
@@ -490,6 +504,11 @@ public partial class IslandWindow : Window
             case IslandState.Activity:
                 Morph(ActivitySize.Width, ActivitySize.Height, ActivitySize.Height / 2);
                 ShowView(ActivityView);
+                break;
+            case IslandState.Osd:
+                EndDodge();
+                Morph(OsdSize.Width, OsdSize.Height, OsdSize.Height / 2);
+                ShowView(OsdView);
                 break;
             case IslandState.Expanded:
                 SystemMonitor.RefreshTemperature();
@@ -544,10 +563,10 @@ public partial class IslandWindow : Window
 
     void ShowView(FrameworkElement view)
     {
-        foreach (var v in new FrameworkElement[] { IdleView, ActivityView, ExpandedView })
+        foreach (var v in new FrameworkElement[] { IdleView, ActivityView, OsdView, ExpandedView })
         {
             var visible = v == view;
-            v.IsHitTestVisible = visible && v == ExpandedView;
+            v.IsHitTestVisible = visible && (v == ExpandedView || v == OsdView);
             // al salir se va rapido, al entrar espera un poco a que la pildora crezca
             var anim = new DoubleAnimation(visible ? 1 : 0, Settings.Anim(Settings.FadeMs))
             {
@@ -590,6 +609,8 @@ public partial class IslandWindow : Window
     {
         var top = _store.Top;
         var playing = _media.HasSession && _media.IsPlaying;
+
+        RefreshOsd();
 
         // vista compacta: manda la actividad mas reciente, si no la musica
         if (top is not null)
@@ -999,6 +1020,62 @@ public partial class IslandWindow : Window
         var d = Settings.Anim(Settings.MorphMs);
         PillShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, d) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d));
+    }
+
+    // ---------- volumen y brillo con el mouse ----------
+
+    void RefreshOsd()
+    {
+        if (_store.Top?.Id != OsdConnector.ActivityId) return;
+        var bright = OsdConnector.IsBrightness;
+        var level = bright ? OsdConnector.Level : (OsdConnector.Muted ? 0 : OsdConnector.Level);
+
+        OsdTitle.Text = bright ? "Brillo" : OsdConnector.Muted ? "Volumen · silenciado" : "Volumen";
+        OsdIcon.Content = bright ? "\uE706" : OsdConnector.Muted || level < 0.01 ? "\uE74F" : level < 0.34 ? "\uE993" : level < 0.67 ? "\uE994" : "\uE995";
+        OsdIcon.ToolTip = bright ? null : OsdConnector.Muted ? "Quitar silencio" : "Silenciar";
+        OsdPercent.Text = $"{level * 100:0}%";
+
+        // mientras arrastras no se pelea con lo que dice Windows
+        if (OsdSlider.IsMouseCaptureWithin) return;
+        _syncingOsd = true;
+        OsdSlider.Value = level * 100;
+        _syncingOsd = false;
+    }
+
+    void OsdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_syncingOsd || OsdView is null) return;
+        var level = e.NewValue / 100;
+        OsdPercent.Text = $"{e.NewValue:0}%";
+        if (OsdConnector.IsBrightness) OsdConnector.SetBrightness(level);
+        else OsdConnector.SetVolume(level);
+        OsdConnector.KeepAlive();
+    }
+
+    // la rueda sube o baja de 2 en 2
+    void Osd_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_state != IslandState.Osd) return;
+        OsdSlider.Value = Math.Clamp(OsdSlider.Value + (e.Delta > 0 ? 2 : -2), 0, 100);
+        e.Handled = true;
+    }
+
+    // el icono silencia (solo volumen)
+    void OsdIcon_Click(object sender, RoutedEventArgs e)
+    {
+        if (!OsdConnector.IsBrightness) OsdConnector.ToggleMute();
+        OsdConnector.KeepAlive();
+    }
+
+    void OsdHoverTick(object? sender, EventArgs e)
+    {
+        if (_state != IslandState.Osd)
+        {
+            _osdHover.Stop();
+            return;
+        }
+        if (CursorOverPill() || OsdSlider.IsMouseCaptureWithin) OsdConnector.KeepAlive();
+        else _osdHover.Stop();
     }
 
     // ---------- calculadora ----------

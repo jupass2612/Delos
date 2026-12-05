@@ -68,7 +68,7 @@ Delos lee algunas cosas de Windows por su cuenta, sin que tengas que tocar ningu
 | Bluetooth | Dispositivo conectado o desconectado, con la batería de los audífonos si la reportan | Dispositivos Bluetooth emparejados |
 | Micrófono y cámara | Qué app los está usando | El mismo registro que usa el indicador de privacidad de Windows |
 | Juntas | Juntas en los próximos 15 min, con *Unirme* si es de Teams | El enlace `.ics` publicado de tu calendario (sirve con el Outlook nuevo) o el Outlook clásico abierto |
-| Volumen y brillo | Barra con el nivel por 2 s (además del aviso de Windows) | Core Audio del dispositivo de salida y el evento de brillo de la pantalla de la laptop |
+| Volumen y brillo | La isla crece con una barra que puedes arrastrar, hacer clic o mover con la rueda; el icono silencia; se queda abierta mientras el cursor esté encima | Core Audio del dispositivo de salida y el evento de brillo de la pantalla de la laptop |
 | Batería | *Cargando* / *Sin cargador* con el %, y *Batería baja* al 20 % y al 10 % | El estado de energía de Windows (en PC de escritorio no hace nada) |
 | Red y VPN | *Wi-Fi conectado*, *Sin internet* y VPN que entra o sale | El perfil de red de Windows y los adaptadores VPN (AnyConnect, GlobalProtect, Forti, WireGuard…) |
 | Capturas | Miniatura de la captura con *Guardar* (en Imágenes\Screenshots) y *Abrir* | El portapapeles, solo cuando la imagen viene de la herramienta Recortes (`Win+Shift+S`) |
