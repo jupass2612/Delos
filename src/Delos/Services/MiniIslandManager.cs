@@ -10,15 +10,21 @@ public sealed class MiniIslandManager : IDisposable
 {
     readonly IslandWindow _island;
     readonly ActivityStore _store;
+    readonly MediaService _media;
+    // un solo medidor de audio para todas las mini islas
+    readonly AudioMeter _meter = new();
     readonly Dictionary<string, MiniIslandWindow> _minis = new();
     // urgentes que ya se anunciaron (para no repetirlos cada que se actualizan)
     readonly HashSet<string> _announced = new();
     readonly DispatcherTimer _fullscreenTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
 
-    public MiniIslandManager(IslandWindow island, ActivityStore store)
+    public MiniIslandManager(IslandWindow island, ActivityStore store, MediaService media)
     {
         _island = island;
         _store = store;
+        _media = media;
+        // MediaService avisa desde otro hilo
+        _media.Changed += () => Application.Current?.Dispatcher.BeginInvoke(UpdateMinimal);
 
         // lo que ya estaba al abrir no se anuncia
         foreach (var a in _store.Items.Where(IsUrgent)) _announced.Add(a.Id);
@@ -65,6 +71,7 @@ public sealed class MiniIslandManager : IDisposable
             m.PositionWindow();
         }
         ApplyVisibility();
+        UpdateMinimal();
     }
 
     // la de la pantalla de la principal no se ve; tampoco si esa pantalla tiene algo en pantalla completa
@@ -89,8 +96,17 @@ public sealed class MiniIslandManager : IDisposable
         }
     }
 
+    // lo mismo que la principal, en chiquito: la actividad de arriba y la musica
+    void UpdateMinimal()
+    {
+        var top = _store.Items.FirstOrDefault(a => a.Kind != ActivityKinds.Osd);
+        var playing = _media.HasSession && _media.IsPlaying;
+        foreach (var m in _minis.Values) m.ShowMinimal(top, playing ? _media.Art : null, playing, _meter.Peak);
+    }
+
     void OnActivities()
     {
+        UpdateMinimal();
         if (!SettingsService.Current.UrgentEverywhere)
         {
             _announced.Clear();
@@ -117,5 +133,6 @@ public sealed class MiniIslandManager : IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         foreach (var m in _minis.Values) m.Close();
         _minis.Clear();
+        _meter.Dispose();
     }
 }

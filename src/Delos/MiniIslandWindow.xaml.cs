@@ -21,6 +21,10 @@ public partial class MiniIslandWindow : Window
 
     readonly DispatcherTimer _dwellTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly DispatcherTimer _alertTimer = new() { Interval = TimeSpan.FromSeconds(AlertSeconds) };
+    // barritas: solo corren mientras suena algo y se ve esta mini isla
+    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
+    readonly double[] _bars = new double[3];
+    Func<float>? _peak;
     IntPtr _hwnd;
     bool _clickThrough;
     bool _alerting;
@@ -39,6 +43,8 @@ public partial class MiniIslandWindow : Window
 
         _dwellTimer.Tick += DwellTick;
         _alertTimer.Tick += (_, _) => EndAlert();
+        _vizTimer.Tick += VizTick;
+        IsVisibleChanged += (_, _) => UpdateViz();
 
         CapsLockConnector.Changed += RefreshBadges;
         MicConnector.Changed += RefreshBadges;
@@ -61,6 +67,7 @@ public partial class MiniIslandWindow : Window
             ThemeService.Changed -= OnThemeChanged;
             _dwellTimer.Stop();
             _alertTimer.Stop();
+            _vizTimer.Stop();
         };
     }
 
@@ -100,6 +107,53 @@ public partial class MiniIslandWindow : Window
     {
         IdleView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         return Math.Max(IdleSize.Width, Math.Ceiling(IdleView.DesiredSize.Width + 28));
+    }
+
+    // ---------- lo que pasa en la isla principal (version mini) ----------
+
+    bool _playing;
+
+    // top: la actividad principal (null si no hay); art: portada si suena musica
+    public void ShowMinimal(LiveActivity? top, ImageSource? art, bool playing, Func<float> peak)
+    {
+        _peak = peak;
+        MiniActivity.Visibility = top is null ? Visibility.Collapsed : Visibility.Visible;
+        if (top is not null)
+        {
+            MiniGlyph.Text = top.GlyphText;
+            MiniGlyph.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, top.IsDanger ? "Danger" : "IconBrush");
+            MiniRing.Visibility = top.HasProgress ? Visibility.Visible : Visibility.Collapsed;
+            var length = Math.PI * (18 - MiniRing.StrokeThickness) / MiniRing.StrokeThickness;
+            MiniRing.StrokeDashArray = new DoubleCollection { Math.Max(0.01, top.ProgressValue) * length, length };
+        }
+
+        _playing = playing;
+        MiniMusic.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        MiniArt.Fill = art is null ? null : new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+        MiniArt.Visibility = art is null ? Visibility.Collapsed : Visibility.Visible;
+
+        UpdateViz();
+        if (!_alerting) Morph(IdleWidth(), IdleSize.Height);
+    }
+
+    void UpdateViz()
+    {
+        var run = _playing && IsVisible && SettingsService.Current.Visualizer;
+        MiniBars.Visibility = SettingsService.Current.Visualizer ? Visibility.Visible : Visibility.Collapsed;
+        if (run && !_vizTimer.IsEnabled) _vizTimer.Start();
+        else if (!run && _vizTimer.IsEnabled) _vizTimer.Stop();
+    }
+
+    void VizTick(object? sender, EventArgs e)
+    {
+        var peak = Math.Min(1, (_peak?.Invoke() ?? 0) * 1.6);
+        var t = Environment.TickCount64 / 1000.0;
+        for (var i = 0; i < _bars.Length; i++)
+        {
+            var target = peak < 0.02 ? 0 : peak * (0.55 + 0.45 * Math.Sin(t * (5 + i * 1.9) + i));
+            _bars[i] += (target - _bars[i]) * (target > _bars[i] ? 0.6 : 0.25);
+            ((System.Windows.Shapes.Rectangle)MiniBars.Children[i]).Height = 2 + _bars[i] * 10;
+        }
     }
 
     // ---------- aviso urgente ----------
@@ -193,8 +247,12 @@ public partial class MiniIslandWindow : Window
 
     // ---------- animaciones ----------
 
+    Size _morphTarget;
+
     void Morph(double width, double height)
     {
+        if (_morphTarget == new Size(width, height)) return;
+        _morphTarget = new Size(width, height);
         var d = Settings.Anim(Settings.MorphMs);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(width, d) { EasingFunction = ease });

@@ -19,6 +19,32 @@
             <Grid>
                 <!-- reposo -->
                 <StackPanel x:Name="IdleView" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <!-- actividad principal: icono con anillo de progreso -->
+                    <Grid x:Name="MiniActivity" Width="18" Height="18" Margin="0,0,6,0" Visibility="Collapsed">
+                        <Ellipse Fill="{DynamicResource IslandChip}"/>
+                        <TextBlock x:Name="MiniGlyph" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                   Foreground="{DynamicResource IconBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="MiniRing" StrokeThickness="2" Stroke="{DynamicResource Accent}" StrokeDashCap="Round"
+                                 RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="-90"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                    </Grid>
+                    <!-- musica: portada y barritas -->
+                    <StackPanel x:Name="MiniMusic" Orientation="Horizontal" Margin="0,0,6,0" Visibility="Collapsed">
+                        <Grid Width="16" Height="16" VerticalAlignment="Center">
+                            <Ellipse Fill="{DynamicResource IslandChip}"/>
+                            <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="8"
+                                       Foreground="{DynamicResource IconBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Ellipse x:Name="MiniArt" Visibility="Collapsed"/>
+                        </Grid>
+                        <StackPanel x:Name="MiniBars" Orientation="Horizontal" Height="12" Margin="4,0,0,0" VerticalAlignment="Center">
+                            <Rectangle Width="2" Height="2" RadiusX="1" RadiusY="1" Margin="1,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                            <Rectangle Width="2" Height="2" RadiusX="1" RadiusY="1" Margin="1,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                            <Rectangle Width="2" Height="2" RadiusX="1" RadiusY="1" Margin="1,0" VerticalAlignment="Center" Fill="{DynamicResource Accent}"/>
+                        </StackPanel>
+                    </StackPanel>
                     <Border x:Name="MicBadge" CornerRadius="7" Height="14" Padding="4,0" Margin="0,0,6,0" Visibility="Collapsed"
                             Background="{DynamicResource DangerChip}">
                         <TextBlock Text="&#xEC54;" FontFamily="{StaticResource IconFont}" FontSize="9" VerticalAlignment="Center"

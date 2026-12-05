@@ -113,7 +113,11 @@ public partial class IslandWindow : Window
         _timerSvc.StateChanged += () => TimerStopMenu.Visibility = _timerSvc.Running ? Visibility.Visible : Visibility.Collapsed;
 
         InitializeComponent();
-        ActivitiesList.ItemsSource = _store.Items;
+        // en la lista abierta no van volumen, brillo y avisos de 2 s
+        ActivitiesList.ItemsSource = new System.Windows.Data.ListCollectionView(_store.Items)
+        {
+            Filter = o => o is Models.LiveActivity a && a.Kind != Models.ActivityKinds.Osd,
+        };
         ShelfList.ItemsSource = ShelfService.Items;
         ClipList.ItemsSource = ClipboardHistoryConnector.Items;
 
@@ -592,8 +596,13 @@ public partial class IslandWindow : Window
         return Math.Min(Math.Ceiling(ExpandedView.DesiredSize.Height) + 2, MaxExpandedHeight);
     }
 
+    // ultimo tamaño pedido: si es el mismo no se reinicia la animacion
+    (double W, double H, double R) _morphTarget;
+
     void Morph(double width, double height, double radius)
     {
+        if (_morphTarget == (width, height, radius)) return;
+        _morphTarget = (width, height, radius);
         var duration = Settings.Anim(Settings.MorphMs);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         ease.Freeze();
@@ -716,7 +725,7 @@ public partial class IslandWindow : Window
             if (PlayBtn.ToolTip is ToolTip tip) tip.Content = _media.IsPlaying ? "Pausar" : "Reproducir";
         }
 
-        var n = _store.Items.Count;
+        var n = _store.Items.Count(a => a.Kind != Models.ActivityKinds.Osd);
         Divider.Visibility = _media.HasSession && n > 0 ? Visibility.Visible : Visibility.Collapsed;
         ActivitiesHost.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyHint.Visibility = !_media.HasSession && n == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1184,6 +1193,13 @@ public partial class IslandWindow : Window
             try { Clipboard.SetText(text); } catch { }
             CalcResult.Text = "Copiado ✓";
             e.Handled = true;
+            // al segundo y medio vuelve a mostrar el resultado
+            var shown = CalcBox.Text;
+            _ = Dispatcher.InvokeAsync(async () =>
+            {
+                await Task.Delay(1500);
+                if (CalcBox.Text == shown) CalcBox_TextChanged(CalcBox, null!);
+            });
         }
     }
 

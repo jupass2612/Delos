@@ -111,7 +111,7 @@ public partial class App : Application
         var timer = new TimerService(store);
         var island = new IslandWindow(media, store, Updates, timer);
         island.Show();
-        try { _minis = new MiniIslandManager(island, store); }
+        try { _minis = new MiniIslandManager(island, store, media); }
         catch { /* sin mini islas no pasa nada */ }
 
         try { _tray = new TrayService(island.Menu, () => new System.Windows.Interop.WindowInteropHelper(island).Handle); }
