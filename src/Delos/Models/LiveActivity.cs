@@ -6,6 +6,10 @@ namespace Delos.Models;
 // tipo de actividad; define la prioridad en la isla
 public static class ActivityKinds
 {
+    // juntas y lo que sale en rojo; el micro silenciado no (lo pediste tu con el atajo)
+    public static bool IsUrgent(LiveActivity a) =>
+        a.Kind is Meeting or Overdue && a.Source != "delos.micro";
+
     public const string Osd = "osd";
     public const string Meeting = "meeting";
     public const string Overdue = "overdue";

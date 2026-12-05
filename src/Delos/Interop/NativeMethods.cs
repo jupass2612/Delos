@@ -12,11 +12,13 @@ internal static class NativeMethods
     public const int WM_HOTKEY = 0x0312;
     public const uint MOD_ALT = 0x1;
     public const uint MOD_CONTROL = 0x2;
+    public const uint MOD_SHIFT = 0x4;
     public const uint MOD_NOREPEAT = 0x4000;
     public const uint VK_SPACE = 0x20;
     public const uint VK_D = 0x44;
     public const uint VK_M = 0x4D;
     public const uint VK_C = 0x43;
+    public const uint VK_I = 0x49;
     public const uint VK_OEM_COMMA = 0xBC;
 
     public const uint EVENT_SYSTEM_FOREGROUND = 0x3;

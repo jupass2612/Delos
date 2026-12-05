@@ -19,6 +19,8 @@ public sealed class WeatherConnector : Connector
     // la isla los lee
     public static double? Temp { get; private set; }
     public static string? Symbol { get; private set; }
+    // true: el simbolo es de la fuente de iconos de Windows; false: de Segoe UI Symbol
+    public static bool SymbolIsIcon { get; private set; }
     public static string? Place { get; private set; }
     public static string? Status { get; private set; }
     public static event Action? Changed;
@@ -88,7 +90,7 @@ public sealed class WeatherConnector : Connector
 
             if (!Running) return;
             Temp = cur.GetProperty("temperature_2m").GetDouble();
-            Symbol = SymbolFor(code, day);
+            (Symbol, SymbolIsIcon) = SymbolFor(code, day);
             Place = w.Name;
             Status = null;
             Changed?.Invoke();
@@ -175,15 +177,15 @@ public sealed class WeatherConnector : Connector
     // codigos WMO: lluvia, nieve, tormenta
     static bool IsWet(int code) => code is >= 51 and <= 67 or >= 71 and <= 86 or >= 95;
 
-    // simbolos de Segoe UI Symbol
-    static string SymbolFor(int code, bool day) => code switch
+    // sol, luna y nubes con los iconos de Windows (el ☾ de Segoe UI Symbol parecia una C);
+    // lluvia, nieve y tormenta no tienen icono ahi, van con Segoe UI Symbol
+    static (string, bool) SymbolFor(int code, bool day) => code switch
     {
-        0 or 1 => day ? "☀" : "☾",
-        2 => day ? "⛅" : "☁",
-        3 or 45 or 48 => "☁",
-        >= 71 and <= 77 or 85 or 86 => "❄",
-        >= 95 => "⚡",
-        _ when IsWet(code) => "☂",
-        _ => "☁",
+        0 or 1 => (day ? "\uE706" : "\uE708", true),
+        2 or 3 or 45 or 48 => ("\uE753", true),
+        >= 71 and <= 77 or 85 or 86 => ("❄", false),
+        >= 95 => ("⚡", false),
+        _ when IsWet(code) => ("☂", false),
+        _ => ("\uE753", true),
     };
 }

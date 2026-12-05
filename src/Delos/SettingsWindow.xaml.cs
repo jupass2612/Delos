@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
 
         BuildThemeCards();
         BuildScreenOptions();
+        BuildHotkeys();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
         LoadValues();
 
@@ -148,6 +149,36 @@ public partial class SettingsWindow : Window
     }
 
     // Principal, Donde trabajas y una opcion por cada pantalla extra
+    // los atajos que si quedaron (si otra app tenia uno se uso el siguiente)
+    void BuildHotkeys()
+    {
+        var rows = new (StackPanel Panel, int Id, string Default)[]
+        {
+            (KeysToggle, IslandWindow.HotkeyToggleExpand, "Ctrl+Alt+Espacio"),
+            (KeysHide, IslandWindow.HotkeyToggleHidden, "Ctrl+Alt+D"),
+            (KeysSettings, IslandWindow.HotkeySettings, "Ctrl+Alt+,"),
+            (KeysMic, IslandWindow.HotkeyMic, "Ctrl+Alt+M"),
+            (KeysColor, IslandWindow.HotkeyColor, "Ctrl+Alt+C"),
+        };
+        var moved = new List<string>();
+        foreach (var (panel, id, def) in rows)
+        {
+            panel.Children.Clear();
+            var text = Hotkeys.Text(id);
+            if (text is null)
+            {
+                panel.Children.Add(new TextBlock { Text = "Ocupado por otra app", Style = (Style)FindResource("RowDesc"), VerticalAlignment = VerticalAlignment.Center });
+                moved.Add(def);
+                continue;
+            }
+            if (text != def) moved.Add(def);
+            foreach (var key in text.Split('+'))
+                panel.Children.Add(new Border { Style = (Style)FindResource("KeyChip"), Child = new TextBlock { Text = key, Style = (Style)FindResource("KeyText") } });
+        }
+        HotkeysNote.Text = moved.Count == 0 ? "" :
+            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), así que Delos usa el que ves arriba. Al reiniciar Delos vuelve a intentar el original.";
+    }
+
     void BuildScreenOptions()
     {
         ScreenOptions.Children.Clear();
@@ -307,7 +338,7 @@ public partial class SettingsWindow : Window
         // el conector vuelve a buscar al cambiar el ajuste; se espera un poco para mostrar el resultado
         await Task.Delay(TimeSpan.FromSeconds(4));
         CityStatus.Text = Connectors.WeatherConnector.Temp is { } t
-            ? $"{Connectors.WeatherConnector.Place}: {t:0}° {Connectors.WeatherConnector.Symbol}"
+            ? $"{Connectors.WeatherConnector.Place}: {t:0}°"
             : Connectors.WeatherConnector.Status ?? "No se encontró la ciudad; prueba con otro nombre.";
     }
 

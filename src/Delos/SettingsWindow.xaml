@@ -211,7 +211,7 @@
             </Border>
 
             <!-- contenido: alto fijo para que la ventana no brinque -->
-            <Grid Height="410" Margin="32,24,32,32">
+            <Grid Height="540" Margin="32,24,32,32">
 
                 <!-- General -->
                 <ScrollViewer x:Name="PageGeneral" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
@@ -373,53 +373,34 @@
                     <Border Style="{StaticResource Row}" Margin="0,24,0,0">
                         <Grid>
                             <TextBlock Text="Abrir y cerrar la isla" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Espacio" Style="{StaticResource KeyText}"/></Border>
-                            </StackPanel>
+                            <StackPanel x:Name="KeysToggle" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <TextBlock Text="Ocultar o mostrar" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="D" Style="{StaticResource KeyText}"/></Border>
-                            </StackPanel>
+                            <StackPanel x:Name="KeysHide" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <TextBlock Text="Silenciar el micrófono" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="M" Style="{StaticResource KeyText}"/></Border>
-                            </StackPanel>
+                            <StackPanel x:Name="KeysMic" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <TextBlock Text="Tomar un color de la pantalla" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="C" Style="{StaticResource KeyText}"/></Border>
-                            </StackPanel>
+                            <StackPanel x:Name="KeysColor" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
                         <Grid>
                             <TextBlock Text="Abrir Ajustes" Style="{StaticResource RowTitle}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Ctrl" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="Alt" Style="{StaticResource KeyText}"/></Border>
-                                <Border Style="{StaticResource KeyChip}"><TextBlock Text="," Style="{StaticResource KeyText}"/></Border>
-                            </StackPanel>
+                            <StackPanel x:Name="KeysSettings" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
+                    <TextBlock x:Name="HotkeysNote" Style="{StaticResource RowDesc}" Margin="0,12,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <!-- Live Activities y API -->
@@ -447,41 +428,12 @@
                 <ScrollViewer x:Name="PageConnectors" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="Conectores" Style="{StaticResource SectionTitle}"/>
-                    <Border Style="{StaticResource Row}" Margin="0,24,0,0">
-                        <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Descargas" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Avisa mientras Chrome, Edge o Firefox descargan y cuando terminan" Style="{StaticResource RowDesc}"/>
-                            </StackPanel>
-                            <CheckBox x:Name="DownloadsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Descargas" Click="ConnectorToggle_Click"/>
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource Row}">
-                        <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Bluetooth" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Audífonos y otros dispositivos que se conectan o desconectan" Style="{StaticResource RowDesc}"/>
-                            </StackPanel>
-                            <CheckBox x:Name="BluetoothToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Bluetooth" Click="ConnectorToggle_Click"/>
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource Row}">
-                        <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Micrófono y cámara" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Muestra qué app los está usando" Style="{StaticResource RowDesc}"/>
-                            </StackPanel>
-                            <CheckBox x:Name="PrivacyToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Micrófono y cámara" Click="ConnectorToggle_Click"/>
-                        </Grid>
-                    </Border>
+                    <TextBlock Text="SISTEMA" Style="{StaticResource GroupLabel}" Margin="0,24,0,8"/>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Volumen y brillo" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Barra en la isla cuando cambias el volumen o el brillo" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="La isla crece con una barra que puedes mover con el mouse" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
                             <CheckBox x:Name="OsdToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                       AutomationProperties.Name="Volumen y brillo" Click="ConnectorToggle_Click"/>
@@ -510,6 +462,57 @@
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Bloq Mayús" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Aviso al prenderlo y una marca en la isla mientras está activo" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="CapsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Bloq Mayús" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Micrófono" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Ctrl+Alt+M lo silencia en todo Windows; en juntas, barritas con tu voz" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="MicToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Micrófono" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Rendimiento" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="CPU, RAM y temperatura en la isla; aviso si algo se queda al 100 %" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PerformanceToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Rendimiento" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Windows Update" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Aviso cuando hay que reiniciar, con opción de posponer" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="UpdateRebootToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Windows Update" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="ARCHIVOS Y APPS" Style="{StaticResource GroupLabel}" Margin="0,28,0,8"/>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Descargas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Mientras tu navegador descarga (Brave, Chrome, Edge, Firefox…) y cuando termina" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="DownloadsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Descargas" Click="ConnectorToggle_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="Capturas" Style="{StaticResource RowTitle}"/>
                                 <TextBlock Text="Después de Win+Shift+S muestra la miniatura con Guardar y Abrir" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
@@ -530,66 +533,47 @@
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Bloq Mayús" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Aviso al prenderlo y una marca en la isla mientras está activo" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Bluetooth" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Audífonos y otros dispositivos que se conectan o desconectan" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
-                            <CheckBox x:Name="CapsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Bloq Mayús" Click="ConnectorToggle_Click"/>
+                            <CheckBox x:Name="BluetoothToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Bluetooth" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Rendimiento" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="CPU, RAM y temperatura en la isla; aviso si algo se queda al 100 %" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Micrófono y cámara" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Muestra qué app los está usando" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
-                            <CheckBox x:Name="PerformanceToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Rendimiento" Click="ConnectorToggle_Click"/>
+                            <CheckBox x:Name="PrivacyToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Micrófono y cámara" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
+                    <TextBlock Text="TRABAJO" Style="{StaticResource GroupLabel}" Margin="0,28,0,8"/>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Clima" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Temperatura en la isla y aviso si va a llover en las próximas 2 horas" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Juntas" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Del enlace .ics de tu calendario (sirve con el Outlook nuevo) o del Outlook clásico abierto" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
-                            <CheckBox x:Name="WeatherToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Clima" Click="ConnectorToggle_Click"/>
+                            <CheckBox x:Name="MeetingsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Juntas" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
-                    <StackPanel Margin="0,4,0,12">
-                        <TextBlock Text="Ciudad del clima" Style="{StaticResource RowTitle}"/>
-                        <TextBlock Text="Vacía usa la ubicación de Windows (si está permitida)" Style="{StaticResource RowDesc}"/>
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="Enlace del calendario (.ics)" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Outlook → Configuración → Calendario → Calendarios compartidos → Publicar un calendario" Style="{StaticResource RowDesc}"/>
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="CityBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Ciudad del clima"/>
-                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveCity_Click"/>
+                            <TextBox x:Name="IcsBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Enlace del calendario"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveIcs_Click"/>
                         </Grid>
-                        <TextBlock x:Name="CityStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="IcsStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
                     </StackPanel>
-                    <Border Style="{StaticResource Row}">
-                        <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Micrófono" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Ctrl+Alt+M lo silencia en todo Windows; en juntas, barritas con tu voz" Style="{StaticResource RowDesc}"/>
-                            </StackPanel>
-                            <CheckBox x:Name="MicToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Micrófono" Click="ConnectorToggle_Click"/>
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource Row}">
-                        <Grid>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Windows Update" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Aviso cuando hay que reiniciar, con opción de posponer" Style="{StaticResource RowDesc}"/>
-                            </StackPanel>
-                            <CheckBox x:Name="UpdateRebootToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Windows Update" Click="ConnectorToggle_Click"/>
-                        </Grid>
-                    </Border>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
@@ -649,28 +633,29 @@
                         </Grid>
                         <TextBlock x:Name="TokenStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
                     </StackPanel>
+                    <TextBlock Text="CLIMA" Style="{StaticResource GroupLabel}" Margin="0,28,0,8"/>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Juntas" Style="{StaticResource RowTitle}"/>
-                                <TextBlock Text="Del enlace .ics de tu calendario (sirve con el Outlook nuevo) o del Outlook clásico abierto" Style="{StaticResource RowDesc}"/>
+                                <TextBlock Text="Clima" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Temperatura en la isla y aviso si va a llover en las próximas 2 horas" Style="{StaticResource RowDesc}"/>
                             </StackPanel>
-                            <CheckBox x:Name="MeetingsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Juntas" Click="ConnectorToggle_Click"/>
+                            <CheckBox x:Name="WeatherToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Clima" Click="ConnectorToggle_Click"/>
                         </Grid>
                     </Border>
-                    <StackPanel Margin="0,8,0,0">
-                        <TextBlock Text="Enlace del calendario (.ics)" Style="{StaticResource RowTitle}"/>
-                        <TextBlock Text="Outlook → Configuración → Calendario → Calendarios compartidos → Publicar un calendario" Style="{StaticResource RowDesc}"/>
+                    <StackPanel Margin="0,4,0,12">
+                        <TextBlock Text="Ciudad del clima" Style="{StaticResource RowTitle}"/>
+                        <TextBlock Text="Vacía usa la ubicación de Windows (si está permitida)" Style="{StaticResource RowDesc}"/>
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="IcsBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Enlace del calendario"/>
-                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveIcs_Click"/>
+                            <TextBox x:Name="CityBox" Style="{StaticResource TextInput}" AutomationProperties.Name="Ciudad del clima"/>
+                            <Button Grid.Column="1" Content="Guardar" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Height="40" Click="SaveCity_Click"/>
                         </Grid>
-                        <TextBlock x:Name="IcsStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="CityStatus" Style="{StaticResource RowDesc}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </StackPanel>
                 </ScrollViewer>

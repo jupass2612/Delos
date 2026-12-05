@@ -33,8 +33,7 @@ public sealed class MiniIslandManager : IDisposable
     }
 
     // juntas y lo que sale en rojo; el aviso de micro silenciado no (lo pediste tu con el atajo)
-    static bool IsUrgent(LiveActivity a) =>
-        a.Kind is ActivityKinds.Meeting or ActivityKinds.Overdue && a.Source != "delos.micro";
+    static bool IsUrgent(LiveActivity a) => ActivityKinds.IsUrgent(a);
 
     void OnDisplayChanged(object? sender, EventArgs e) => Application.Current?.Dispatcher.BeginInvoke(Rebuild);
 

@@ -24,11 +24,11 @@ public partial class IslandWindow : Window
     // Osd: barra de volumen o brillo que se puede mover con el mouse
     enum IslandState { Idle, Activity, Osd, Expanded }
 
-    const int HotkeyToggleExpand = 1;
-    const int HotkeyToggleHidden = 2;
-    const int HotkeySettings = 3;
-    const int HotkeyMic = 4;
-    const int HotkeyColor = 5;
+    internal const int HotkeyToggleExpand = 1;
+    internal const int HotkeyToggleHidden = 2;
+    internal const int HotkeySettings = 3;
+    internal const int HotkeyMic = 4;
+    internal const int HotkeyColor = 5;
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
@@ -133,6 +133,7 @@ public partial class IslandWindow : Window
         TabShelf.ToolTip = CenteredTip("Bandeja de archivos");
         TabClip.ToolTip = CenteredTip("Portapapeles");
         StatsText.ToolTip = CenteredTip("Procesador, memoria y temperatura");
+        AudioBtn.ToolTip = CenteredTip("Salida de audio");
 
         _media.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
         _store.Changed += Refresh;
@@ -182,16 +183,58 @@ public partial class IslandWindow : Window
         SetWindowLong(_hwnd, GWL_EXSTYLE, ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
 
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
-        RegisterHotKey(_hwnd, HotkeyToggleExpand, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_SPACE);
-        RegisterHotKey(_hwnd, HotkeyToggleHidden, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_D);
-        RegisterHotKey(_hwnd, HotkeySettings, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_OEM_COMMA);
-        RegisterHotKey(_hwnd, HotkeyMic, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_M);
-        RegisterHotKey(_hwnd, HotkeyColor, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_C);
+        RegisterHotkeys();
 
         // cada que cambia la ventana activa revisamos si hay pantalla completa
         _foregroundProc = (_, _, _, _, _, _, _) => OnForegroundChanged();
         _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND,
             IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+    }
+
+    // si otra app ya tiene el atajo se usa el siguiente y se avisa una vez
+    void RegisterHotkeys()
+    {
+        const uint ca = MOD_CONTROL | MOD_ALT, cas = MOD_CONTROL | MOD_ALT | MOD_SHIFT;
+        var taken = new List<string>();
+        void Reg(int id, string name, params (uint, uint, string)[] options)
+        {
+            var (text, first) = Hotkeys.Register(_hwnd, id, options);
+            if (!first) taken.Add(text is null ? $"{options[0].Item3} ({name}): ninguno libre" : $"{name}: {text}");
+        }
+
+        Reg(HotkeyToggleExpand, "abrir la isla", (ca, VK_SPACE, "Ctrl+Alt+Espacio"), (cas, VK_SPACE, "Ctrl+Alt+Shift+Espacio"), (ca, VK_I, "Ctrl+Alt+I"));
+        Reg(HotkeyToggleHidden, "ocultar", (ca, VK_D, "Ctrl+Alt+D"), (cas, VK_D, "Ctrl+Alt+Shift+D"));
+        Reg(HotkeySettings, "Ajustes", (ca, VK_OEM_COMMA, "Ctrl+Alt+,"), (cas, VK_OEM_COMMA, "Ctrl+Alt+Shift+,"));
+        Reg(HotkeyMic, "micrófono", (ca, VK_M, "Ctrl+Alt+M"), (cas, VK_M, "Ctrl+Alt+Shift+M"));
+        Reg(HotkeyColor, "color", (ca, VK_C, "Ctrl+Alt+C"), (cas, VK_C, "Ctrl+Alt+Shift+C"));
+        ApplyHotkeyTexts();
+
+        if (taken.Count == 0) return;
+        _store.UpsertLocal(new Models.ActivityRequest
+        {
+            Id = "delos-atajos",
+            Title = "Otra app ya usa un atajo",
+            Subtitle = string.Join(" · ", taken),
+            Glyph = "E765",
+            Source = "delos",
+            Kind = Models.ActivityKinds.Info,
+            Actions = new() { new() { Id = "ok", Label = "Entendido" }, new() { Id = "see", Label = "Ver atajos" } },
+            Ttl = 0,
+        }, action =>
+        {
+            if (action == "see") SettingsWindow.Open(_updates);
+        });
+    }
+
+    // menu y textos de ayuda con el atajo que si quedo
+    void ApplyHotkeyTexts()
+    {
+        var open = Hotkeys.Text(HotkeyToggleExpand);
+        EmptyHint.Text = open is null ? "Sin actividades por ahora" : $"Sin actividades por ahora\n{open} abre y cierra la isla";
+        MicMenu.InputGestureText = Hotkeys.Text(HotkeyMic) ?? "";
+        ColorMenu.InputGestureText = Hotkeys.Text(HotkeyColor) ?? "";
+        SettingsMenu.InputGestureText = Hotkeys.Text(HotkeySettings) ?? "";
+        HideMenuItem.InputGestureText = Hotkeys.Text(HotkeyToggleHidden) ?? "";
     }
 
     IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -653,7 +696,7 @@ public partial class IslandWindow : Window
         ActMoreText.Text = $"+{more}";
 
         // algo urgente nuevo: un latido para que lo notes
-        var urgent = _store.Items.Where(a => a.Kind is Models.ActivityKinds.Meeting or Models.ActivityKinds.Overdue).Select(a => a.Id).ToList();
+        var urgent = _store.Items.Where(Models.ActivityKinds.IsUrgent).Select(a => a.Id).ToList();
         if (urgent.Any(id => !_seenUrgent.Contains(id)))
         {
             // vistazo: se abre 3 s y se cierra sola (si no estas escribiendo ni esta escondida)
@@ -753,6 +796,8 @@ public partial class IslandWindow : Window
         var temp = hasWeather ? $"{WeatherConnector.Temp:0}°" : "";
         IdleWeather.Visibility = HeaderWeather.Visibility = hasWeather ? Visibility.Visible : Visibility.Collapsed;
         IdleWeatherSymbol.Text = HeaderWeatherSymbol.Text = WeatherConnector.Symbol ?? "";
+        var weatherFont = WeatherConnector.SymbolIsIcon ? (FontFamily)FindResource("IconFont") : new FontFamily("Segoe UI Symbol");
+        IdleWeatherSymbol.FontFamily = HeaderWeatherSymbol.FontFamily = weatherFont;
         IdleWeatherTemp.Text = HeaderWeatherTemp.Text = temp;
         HeaderWeather.ToolTip = WeatherConnector.Place;
 

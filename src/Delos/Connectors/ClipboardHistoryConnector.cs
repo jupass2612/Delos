@@ -172,8 +172,34 @@ public sealed class ClipItem
     public string Glyph { get; private init; } = "";
     public bool HasThumb => Thumb != null;
 
+    // tokens y claves conocidos; tambien una sola "palabra" larga que mezcla mayusculas, minusculas y numeros
+    static readonly System.Text.RegularExpressions.Regex SecretPattern = new(
+        @"^(github_pat_|gh[pousr]_|glpat-|sk-|sk_live_|pk_live_|xox[abprs]-|AKIA|AIza|eyJ[\w-]+\.[\w-]+\.)|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    static bool LooksSecret(string text)
+    {
+        var t = text.Trim();
+        if (SecretPattern.IsMatch(t)) return true;
+        if (t.Length < 24 || t.Length > 200 || t.Any(char.IsWhiteSpace) || t.Contains("://")) return false;
+        return t.Any(char.IsUpper) && t.Any(char.IsLower) && t.Any(char.IsDigit);
+    }
+
     public static ClipItem FromText(string text)
     {
+        // se puede pegar igual, pero no se enseña (por si compartes pantalla)
+        if (LooksSecret(text))
+        {
+            var t = text.Trim();
+            return new ClipItem
+            {
+                Text = text,
+                Preview = (t.Length > 4 ? t[..4] : "") + "••••••••••••",
+                Detail = $"Clave o token oculto · {DateTime.Now:HH:mm}",
+                Glyph = "\uE72E",
+            };
+        }
+
         // una sola linea para la lista
         var line = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
         if (line.Length > 120) line = line[..120] + "…";
