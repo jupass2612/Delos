@@ -215,6 +215,8 @@ public static class LocText
         ("Delos busca versiones nuevas al abrir y cada 6 horas; se instalan al reiniciar", "Delos checks for new versions on start and every 6 hours; they install on restart"),
         ("Tema {0}", "Theme {0}"), ("{0} · tema {1}", "{0} · theme {1}"), ("Consumo de Delos: {0}", "Delos usage: {0}"),
         ("Midiendo… (el primer dato sale a los 30 s)", "Measuring… (first reading in 30 s)"),
+        ("Arranque: la isla apareció en {0} s", "Startup: island showed up in {0} s"),
+        ("Arranque: la isla apareció en {0} s · todo listo en {1} s", "Startup: island showed up in {0} s · everything ready in {1} s"),
         ("CPU {0} % en promedio (máx {1} %) · memoria {2} MB (máx {3} MB) · {4} h encendida", "CPU {0} % on average (max {1} %) · memory {2} MB (max {3} MB) · on for {4} h"),
     };
 }

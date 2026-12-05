@@ -23,6 +23,48 @@ public static class UsageMonitor
     public static double MaxMemoryMb { get; private set; }
     public static TimeSpan Uptime => DateTime.Now - Started;
 
+    // desde que Windows abrio el proceso: cuando se vio la isla y cuando todo quedo prendido
+    public static double? IslandMs { get; private set; }
+    public static double? ReadyMs { get; private set; }
+
+    static double SinceProcessStart()
+    {
+        try
+        {
+            using var p = Process.GetCurrentProcess();
+            return (DateTime.Now - p.StartTime).TotalMilliseconds;
+        }
+        catch { return 0; }
+    }
+
+    public static void MarkIsland() => IslandMs ??= SinceProcessStart();
+
+    public static void MarkReady()
+    {
+        ReadyMs ??= SinceProcessStart();
+        LogStartup();
+    }
+
+    // un renglon por arranque (los ultimos 20) en arranque.log
+    static void LogStartup()
+    {
+        try
+        {
+            var path = Path.Combine(AppPaths.DataDir, "arranque.log");
+            var boot = TimeSpan.FromMilliseconds(Environment.TickCount64);
+            var line = $"{DateTime.Now:yyyy-MM-dd HH:mm} · isla {IslandMs / 1000:0.0} s · todo {ReadyMs / 1000:0.0} s" +
+                       (boot < TimeSpan.FromMinutes(5) ? " · al iniciar Windows" : "");
+            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+            lines.Add(line);
+            Directory.CreateDirectory(AppPaths.DataDir);
+            File.WriteAllLines(path, lines.TakeLast(20));
+        }
+        catch { }
+    }
+
+    public static string StartupSummary => IslandMs is null ? ""
+        : $"Arranque: la isla apareció en {IslandMs / 1000:0.0} s" + (ReadyMs is { } r ? $" · todo listo en {r / 1000:0.0} s" : "");
+
     static string LogPath => Path.Combine(AppPaths.DataDir, "uso.json");
 
     public static void Start()

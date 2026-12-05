@@ -113,6 +113,8 @@ public partial class App : Application
         var timer = new TimerService(store);
         var island = new IslandWindow(media, store, Updates, timer);
         island.Show();
+        // lo demas espera a que la isla ya se vea
+        await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         try { _minis = new MiniIslandManager(island, store, media); }
         catch { /* sin mini islas no pasa nada */ }
 

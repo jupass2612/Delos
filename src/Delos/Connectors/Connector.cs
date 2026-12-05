@@ -66,11 +66,43 @@ public sealed class ConnectorManager : IDisposable
             (new WindowsUpdateConnector(store), s => s.WindowsUpdateConnector),
         };
         SettingsService.Changed += Apply;
-        Apply();
+        _ = StartStaggered();
+    }
+
+    // los que se notan primero (volumen, micro, privacidad) van antes; los de red al final
+    static readonly Type[] Order =
+    {
+        typeof(OsdConnector), typeof(MicConnector), typeof(PrivacyConnector), typeof(CapsLockConnector),
+        typeof(BatteryConnector), typeof(NetworkConnector), typeof(DownloadsConnector), typeof(ClipboardHistoryConnector),
+        typeof(ScreenshotConnector), typeof(BluetoothConnector), typeof(MeetingsConnector), typeof(PerformanceConnector),
+        typeof(WeatherConnector), typeof(ServersConnector), typeof(GitHubConnector), typeof(WindowsUpdateConnector),
+    };
+
+    bool _starting = true;
+
+    static int Rank(Connector c)
+    {
+        var i = Array.IndexOf(Order, c.GetType());
+        return i < 0 ? 99 : i;
+    }
+
+    // al arrancar no se prenden todos de golpe: uno cada que la PC esta libre
+    async Task StartStaggered()
+    {
+        foreach (var (c, enabled) in _all.OrderBy(x => Rank(x.Connector)))
+        {
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            c.SetEnabled(enabled(SettingsService.Current));
+            await Task.Delay(80);
+        }
+        _starting = false;
+        UsageMonitor.MarkReady();
     }
 
     void Apply()
     {
+        // mientras arranca, los que faltan se prenden en su turno
+        if (_starting) return;
         foreach (var (c, enabled) in _all)
             c.SetEnabled(enabled(SettingsService.Current));
     }

@@ -41,7 +41,8 @@ public sealed class UpdateService
     public void Start()
     {
         if (!IsInstalled) return;
-        _ = CheckAsync(silent: true);
+        // al iniciar Windows la red tarda; se espera medio minuto para no estorbar el arranque
+        _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => _timer.Dispatcher.BeginInvoke(() => _ = CheckAsync(silent: true)));
         _timer.Start();
     }
 

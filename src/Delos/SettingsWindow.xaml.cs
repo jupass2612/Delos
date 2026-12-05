@@ -403,7 +403,9 @@ public partial class SettingsWindow : Window
         PageConnectors.Visibility = Show(NavConnectors);
         PageUpdates.Visibility = Show(NavUpdates);
         PageAbout.Visibility = Show(NavAbout);
-        if (NavAbout.IsChecked == true) AboutUsage.Text = Loc.T("Consumo de Delos: " + UsageMonitor.Summary);
+        if (NavAbout.IsChecked == true)
+            AboutUsage.Text = Loc.T("Consumo de Delos: " + UsageMonitor.Summary) +
+                              (UsageMonitor.StartupSummary.Length > 0 ? "\n" + Loc.T(UsageMonitor.StartupSummary) : "");
     }
 
     static Visibility Show(RadioButton nav) => nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

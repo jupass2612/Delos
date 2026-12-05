@@ -170,6 +170,8 @@ public partial class IslandWindow : Window
         OnThemeChanged(ThemeService.Current);
 
         SourceInitialized += OnSourceInitialized;
+        // primera vez que se dibuja: cuanto tardo en aparecer
+        ContentRendered += (_, _) => UsageMonitor.MarkIsland();
         Loaded += (_, _) =>
         {
             PositionWindow();
