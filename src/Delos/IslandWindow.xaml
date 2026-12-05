@@ -268,6 +268,12 @@
                         <Border x:Name="IdleCaps" Style="{StaticResource CapsBadge}" Margin="0,0,10,0">
                             <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
                         </Border>
+                        <StackPanel x:Name="IdleHistory" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
+                            <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Accent}"/>
+                            <TextBlock x:Name="IdleHistoryCount" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimary}"/>
+                        </StackPanel>
                         <StackPanel x:Name="IdleShelf" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
                             <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
                                        Foreground="{DynamicResource IconBrush}"/>
@@ -377,6 +383,16 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE77F;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="ClipCount" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabHistory" GroupName="IslandTabs" Style="{StaticResource IslandTab}" Checked="Tab_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <Border x:Name="HistoryBadge" CornerRadius="7" MinWidth="14" Height="14" Padding="4,0" Margin="6,0,0,0"
+                                            Background="{DynamicResource Accent}" Visibility="Collapsed" VerticalAlignment="Center">
+                                        <TextBlock x:Name="HistoryCount" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource ButtonFg}"/>
+                                    </Border>
                                 </StackPanel>
                             </RadioButton>
                             <!-- cambiar bocinas / audifonos (separado: no es pestaña) -->
@@ -637,6 +653,67 @@
                                 </StackPanel>
                             </Border>
                             <Button Content="Vaciar" Style="{StaticResource SmallSecondaryButton}" HorizontalAlignment="Right" Click="ShelfClear_Click"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- avisos que ya se fueron -->
+                    <StackPanel x:Name="HistoryPanel" Visibility="Collapsed">
+                        <ScrollViewer x:Name="HistoryHost" MaxHeight="256" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="HistoryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid x:Name="Row" Height="42" Margin="0,0,0,2" Background="Transparent" MouseLeftButtonUp="HistoryRow_Click">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="RowBg" Grid.ColumnSpan="3" CornerRadius="10" Background="{DynamicResource IslandChip}" Opacity="0"/>
+                                            <Border x:Name="Chip" Width="28" Height="28" CornerRadius="14" Margin="6,0,0,0" HorizontalAlignment="Left"
+                                                    Background="{DynamicResource IslandChip}">
+                                                <TextBlock x:Name="ChipGlyph" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                           Foreground="{DynamicResource IconBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimary}"/>
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextSecondary}"/>
+                                            </StackPanel>
+                                            <!-- punto: no lo habias visto -->
+                                            <Ellipse x:Name="NewDot" Grid.Column="2" Width="7" Height="7" Margin="0,0,10,0"
+                                                     Fill="{DynamicResource Accent}" Visibility="Collapsed"/>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Seen}" Value="False">
+                                                <Setter TargetName="NewDot" Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsDanger}" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource DangerChip}"/>
+                                                <Setter TargetName="ChipGlyph" Property="Foreground" Value="{DynamicResource Danger}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HasOpen}" Value="True">
+                                                <Setter TargetName="Row" Property="Cursor" Value="Hand"/>
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding HasOpen}" Value="True"/>
+                                                    <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="RowBg" Property="Opacity" Value="0.55"/>
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock x:Name="HistoryEmpty" Height="36" FontSize="12" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="No te perdiste nada&#x0a;Aquí quedan los avisos que ya se fueron"
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                        <Grid x:Name="HistoryFooter" Margin="0,6,0,0">
+                            <TextBlock Text="Los últimos 40 · se borran al cerrar Delos" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <Button Content="Borrar" Style="{StaticResource SmallSecondaryButton}" HorizontalAlignment="Right" Click="HistoryClear_Click"/>
                         </Grid>
                     </StackPanel>
 

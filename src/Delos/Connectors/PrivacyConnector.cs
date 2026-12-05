@@ -21,7 +21,26 @@ public sealed class PrivacyConnector : Connector
 
     CancellationTokenSource? _cts;
 
-    public PrivacyConnector(ActivityStore store) : base(store) { }
+    // apps de llamadas: con el micro en uso se ve "En llamada · 12:34"
+    static readonly (string Match, string Name, string? Open)[] CallApps =
+    {
+        ("MSTeams", "Teams", "msteams:"), ("ms-teams", "Teams", "msteams:"), ("Teams", "Teams", "msteams:"),
+        ("Zoom", "Zoom", null), ("CiscoCollabHost", "Webex", null), ("webex", "Webex", null), ("Slack", "Slack", null),
+        ("Discord", "Discord", null), ("Skype", "Skype", null), ("WhatsApp", "WhatsApp", null), ("Telegram", "Telegram", null),
+        // en el navegador casi siempre es Meet o Teams web
+        ("chrome", "Chrome", null), ("msedge", "Edge", null), ("brave", "Brave", null), ("firefox", "Firefox", null),
+    };
+
+    // la llamada se refresca cada segundo para el contador
+    readonly System.Windows.Threading.DispatcherTimer _callTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    (string Name, string? Open, DateTime Since)? _call;
+
+    public PrivacyConnector(ActivityStore store) : base(store)
+    {
+        _callTimer.Tick += (_, _) => ShowCall();
+        // si silencias con el atajo o desde Teams, el boton cambia
+        MicConnector.Changed += () => { if (_call != null) ShowCall(); };
+    }
 
     protected override void Start()
     {
@@ -39,6 +58,8 @@ public sealed class PrivacyConnector : Connector
     {
         _cts?.Cancel();
         _cts = null;
+        _callTimer.Stop();
+        _call = null;
         foreach (var w in Watched) Store.Remove(w.Id);
     }
 
@@ -70,12 +91,24 @@ public sealed class PrivacyConnector : Connector
         if (!Running) return;
         foreach (var w in Watched)
         {
-            var apps = AppsInUse(w.Capability);
+            var used = AppsInUse(w.Capability);
+            var apps = used.Select(a => a.Name).ToList();
             if (apps.Count == 0)
             {
+                if (w.Id == "privacy-mic") EndCall();
                 Store.Remove(w.Id);
                 continue;
             }
+
+            // micro en una app de llamadas: es una llamada
+            if (w.Id == "privacy-mic" && FindCall(used) is { } call)
+            {
+                _call = call;
+                ShowCall();
+                _callTimer.Start();
+                continue;
+            }
+            if (w.Id == "privacy-mic") EndCall();
 
             Store.UpsertLocal(new ActivityRequest
             {
@@ -90,10 +123,51 @@ public sealed class PrivacyConnector : Connector
         }
     }
 
-    // en uso = tiene fecha de inicio y la de fin esta en 0
-    static List<string> AppsInUse(string capability)
+    static (string, string?, DateTime)? FindCall(List<(string Name, DateTime Since)> used)
     {
-        var result = new List<string>();
+        foreach (var c in CallApps)
+            foreach (var u in used)
+                if (u.Name.Contains(c.Match, StringComparison.OrdinalIgnoreCase))
+                    return (c.Name, c.Open, u.Since);
+        return null;
+    }
+
+    void ShowCall()
+    {
+        if (!Running || _call is not { } c) return;
+        var t = DateTime.UtcNow - c.Since;
+        if (t < TimeSpan.Zero || t > TimeSpan.FromHours(12)) t = TimeSpan.Zero;
+        var clock = t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+        var muted = MicConnector.IsMuted;
+        Store.UpsertLocal(new ActivityRequest
+        {
+            // mismo id que "micro en uso": asi la isla enseña las barritas de tu voz
+            Id = "privacy-mic",
+            Title = $"En llamada · {clock}",
+            Subtitle = muted ? $"{c.Name} · micrófono silenciado" : c.Name,
+            Glyph = "E717",
+            Source = "delos.llamada",
+            Kind = ActivityKinds.Privacy,
+            Open = c.Open ?? "ms-settings:privacy-microphone",
+            Actions = SettingsService.Current.MicConnector
+                ? new() { new() { Id = "mute", Label = muted ? "Activar micro" : "Silenciar" } }
+                : new(),
+        }, action =>
+        {
+            if (action == "mute") MicConnector.Toggle();
+        });
+    }
+
+    void EndCall()
+    {
+        _callTimer.Stop();
+        _call = null;
+    }
+
+    // en uso = tiene fecha de inicio y la de fin esta en 0
+    static List<(string Name, DateTime Since)> AppsInUse(string capability)
+    {
+        var result = new List<(string Name, DateTime Since)>();
         try
         {
             using var cap = Registry.CurrentUser.OpenSubKey($@"{Root}\{capability}");
@@ -111,19 +185,23 @@ public sealed class PrivacyConnector : Connector
                     {
                         using var app = sub.OpenSubKey(exe);
                         if (app is not null && InUse(app))
-                            result.Add(Path.GetFileNameWithoutExtension(exe.Replace('#', '\\')));
+                            result.Add((Path.GetFileNameWithoutExtension(exe.Replace('#', '\\')), Since(app)));
                     }
                 }
                 else if (InUse(sub))
                 {
                     // apps de la tienda: MSTeams_8wekyb3d8bbwe -> MSTeams
-                    result.Add(name.Split('_')[0]);
+                    result.Add((name.Split('_')[0], Since(sub)));
                 }
             }
         }
         catch { }
-        return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return result.GroupBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.OrderBy(x => x.Since).First()).ToList();
     }
+
+    // desde cuando lo usa (FILETIME en el registro)
+    static DateTime Since(RegistryKey key) =>
+        key.GetValue("LastUsedTimeStart") is long start && start > 0 ? DateTime.FromFileTimeUtc(start) : DateTime.UtcNow;
 
     static bool InUse(RegistryKey key) =>
         key.GetValue("LastUsedTimeStart") is long start && start > 0 &&

@@ -174,6 +174,11 @@ public static class Loc
         ("{0} archivos", "{0} files"), ("Clave o token oculto · {0}", "Hidden key or token · {0}"),
         ("Sonido", "Sound"),
 
+        // llamada y avisos que se fueron
+        ("En llamada · {0}", "On a call · {0}"), ("{0} · micrófono silenciado", "{0} · microphone muted"), ("Activar micro", "Unmute"),
+        ("Avisos que ya se fueron", "Past alerts"), ("No te perdiste nada\nAquí quedan los avisos que ya se fueron", "You didn't miss anything\nPast alerts stay here"),
+        ("Los últimos 40 · se borran al cerrar Delos", "Last 40 · cleared when Delos closes"), ("ayer", "yesterday"),
+
         // dialogos
         ("Delos se cierra unos segundos y vuelve a abrir con la versión nueva.", "Delos closes for a few seconds and reopens with the new version."),
         ("Ver novedades", "What's new"), ("Actualizar ahora", "Update now"), ("Delos tuvo un problema", "Delos ran into a problem"),

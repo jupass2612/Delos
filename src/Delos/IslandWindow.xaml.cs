@@ -125,6 +125,9 @@ public partial class IslandWindow : Window
         };
         ShelfList.ItemsSource = ShelfService.Items;
         ClipList.ItemsSource = ClipboardHistoryConnector.Items;
+        HistoryList.ItemsSource = HistoryService.Items;
+        HistoryService.Attach(_store);
+        HistoryService.Changed += RefreshExtras;
 
         ShelfService.Items.CollectionChanged += (_, _) => RefreshExtras();
         ClipboardHistoryConnector.Items.CollectionChanged += (_, _) => RefreshExtras();
@@ -143,6 +146,7 @@ public partial class IslandWindow : Window
         TabHome.ToolTip = CenteredTip(Loc.T("Inicio"));
         TabShelf.ToolTip = CenteredTip(Loc.T("Bandeja de archivos"));
         TabClip.ToolTip = CenteredTip(Loc.T("Portapapeles"));
+        TabHistory.ToolTip = CenteredTip(Loc.T("Avisos que ya se fueron"));
         StatsText.ToolTip = CenteredTip(Loc.T("Procesador, memoria y temperatura"));
         AudioBtn.ToolTip = CenteredTip(Loc.T("Salida de audio"));
 
@@ -848,6 +852,16 @@ public partial class IslandWindow : Window
         ShelfHost.Visibility = ShelfFooter.Visibility = files > 0 ? Visibility.Visible : Visibility.Collapsed;
         DragAllText.Text = Loc.T(files == 1 ? "Arrastrar" : $"Arrastrar los {files}");
 
+        // avisos que se fueron
+        var unseen = HistoryService.Unseen;
+        var history = HistoryService.Items.Count;
+        IdleHistory.Visibility = unseen > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleHistoryCount.Text = unseen.ToString();
+        HistoryBadge.Visibility = unseen > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryCount.Text = unseen > 9 ? "9+" : unseen.ToString();
+        HistoryHost.Visibility = HistoryFooter.Visibility = history > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryEmpty.Visibility = history == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         // portapapeles
         var clips = ClipboardHistoryConnector.Items.Count;
         ClipCount.Text = clips.ToString();
@@ -873,7 +887,10 @@ public partial class IslandWindow : Window
     void Tab_Checked(object sender, RoutedEventArgs e)
     {
         // el evento puede llegar antes de que exista el contenido
-        if (HomePanel is null || ShelfPanel is null || ClipPanel is null) return;
+        if (HomePanel is null || ShelfPanel is null || ClipPanel is null || HistoryPanel is null) return;
+        HistoryPanel.Visibility = TabHistory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        // al verlos ya no cuentan como nuevos (un momento despues, para que alcances a ver los puntos)
+        if (TabHistory.IsChecked == true) DelayMarkSeen();
         HomePanel.Visibility = TabHome.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ShelfPanel.Visibility = TabShelf.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ClipPanel.Visibility = TabClip.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1558,6 +1575,23 @@ public partial class IslandWindow : Window
     }
 
     void ClipClear_Click(object sender, RoutedEventArgs e) => ClipboardHistoryConnector.Clear();
+
+    // ---------- avisos que se fueron ----------
+
+    async void DelayMarkSeen()
+    {
+        await Task.Delay(1500);
+        if (_state == IslandState.Expanded && TabHistory.IsChecked == true) HistoryService.MarkSeen();
+    }
+
+    void HistoryRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: HistoryItem { HasOpen: true } h }) return;
+        OpenTarget(h.Open!);
+        SetState(ResolveCompactState());
+    }
+
+    void HistoryClear_Click(object sender, RoutedEventArgs e) => HistoryService.Clear();
 
     void ClipPin_Click(object sender, RoutedEventArgs e)
     {

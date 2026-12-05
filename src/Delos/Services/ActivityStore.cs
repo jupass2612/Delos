@@ -112,10 +112,19 @@ public sealed class ActivityStore
         else ActionInvoked?.Invoke(item, action);
 
         // al tocar un boton el aviso ya se atendio; si el handler lo volvio a mandar (ej. +5 min) se queda
-        if (item.Revision == before) Remove(item.Id);
+        if (item.Revision == before)
+        {
+            _attended = item.Id;
+            Remove(item.Id);
+            _attended = null;
+        }
     }
 
     public bool Remove(string id) => Remove(id, notify: true);
+
+    // cada aviso que se va (bool: lo atendiste con un boton); para "lo que te perdiste"
+    public event Action<LiveActivity, bool>? Removed;
+    string? _attended;
 
     bool Remove(string id, bool notify)
     {
@@ -123,6 +132,7 @@ public sealed class ActivityStore
         var item = Items.FirstOrDefault(a => a.Id == id);
         if (item is null) return false;
         Items.Remove(item);
+        Removed?.Invoke(item, item.Id == _attended);
         if (notify) Changed?.Invoke();
         return true;
     }
