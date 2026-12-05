@@ -68,7 +68,7 @@ public sealed class MiniIslandManager : IDisposable
         foreach (var m in _minis.Values)
         {
             m.ShowIdle = s.MiniIslands;
-            m.PositionWindow();
+            m.ApplyScale();
         }
         ApplyVisibility();
         UpdateMinimal();

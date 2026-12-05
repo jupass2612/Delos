@@ -78,6 +78,9 @@ public partial class SettingsWindow : Window
         SpeedFast.IsChecked = s.OpenSpeed == "rapido";
         SpeedNormal.IsChecked = s.OpenSpeed is not ("rapido" or "lento");
         SpeedSlow.IsChecked = s.OpenSpeed == "lento";
+        SizeSmall.IsChecked = s.IslandSize == "chica";
+        SizeNormal.IsChecked = s.IslandSize is not ("chica" or "grande");
+        SizeLarge.IsChecked = s.IslandSize == "grande";
         DownloadsToggle.IsChecked = s.DownloadsConnector;
         BluetoothToggle.IsChecked = s.BluetoothConnector;
         PrivacyToggle.IsChecked = s.PrivacyConnector;
@@ -398,6 +401,7 @@ public partial class SettingsWindow : Window
         PageConnectors.Visibility = Show(NavConnectors);
         PageUpdates.Visibility = Show(NavUpdates);
         PageAbout.Visibility = Show(NavAbout);
+        if (NavAbout.IsChecked == true) AboutUsage.Text = "Consumo de Delos: " + UsageMonitor.Summary;
     }
 
     static Visibility Show(RadioButton nav) => nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -533,6 +537,44 @@ public partial class SettingsWindow : Window
     }
 
     void Restart_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).Restart();
+
+    void Size_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string size } && SettingsService.Current.IslandSize != size)
+            SettingsService.Update(s => s.IslandSize = size);
+    }
+
+    void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"Delos-config-{DateTime.Now:yyyy-MM-dd}.json",
+            Filter = "Configuración de Delos (*.json)|*.json",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            SettingsService.Export(dlg.FileName);
+            ExportStatus.Text = $"Guardada en {System.IO.Path.GetFileName(dlg.FileName)}";
+        }
+        catch (Exception ex) { ExportStatus.Text = $"No se pudo guardar: {ex.Message}"; }
+    }
+
+    void Import_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Configuración de Delos (*.json)|*.json" };
+        if (dlg.ShowDialog(this) != true) return;
+        var error = SettingsService.Import(dlg.FileName);
+        if (error is not null)
+        {
+            ExportStatus.Text = error;
+            return;
+        }
+        ThemeService.LoadSaved();
+        LoadValues();
+        BuildHotkeys();
+        ExportStatus.Text = "Listo: se cargó la configuración";
+    }
 
     void Reset_Click(object sender, RoutedEventArgs e)
     {

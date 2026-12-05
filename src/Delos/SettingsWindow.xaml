@@ -267,6 +267,18 @@
                             <Button Content="Reiniciar" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Click="Restart_Click"/>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Pasar la configuración a otra PC" Style="{StaticResource RowTitle}"/>
+                                <TextBlock x:Name="ExportStatus" Text="Atajos, tema, conectores y servidores en un archivo (sin el token de GitHub)" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Content="Exportar…" Style="{StaticResource SecondaryButton}" Click="Export_Click"/>
+                                <Button Content="Importar…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Import_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
@@ -346,6 +358,22 @@
                             </StackPanel>
                             <CheckBox x:Name="AutoHideToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                       AutomationProperties.Name="Modo oculto" Click="IslandBehavior_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Tamaño de la isla" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Chica para laptops, grande para pantallas 4K" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="3" CornerRadius="8"
+                                    Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="SizeSmall" Content="Chica" Tag="chica" GroupName="IslandSize" Style="{StaticResource Segment}" Checked="Size_Checked"/>
+                                    <RadioButton x:Name="SizeNormal" Content="Normal" Tag="normal" GroupName="IslandSize" Style="{StaticResource Segment}" Checked="Size_Checked"/>
+                                    <RadioButton x:Name="SizeLarge" Content="Grande" Tag="grande" GroupName="IslandSize" Style="{StaticResource Segment}" Checked="Size_Checked"/>
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource Row}" BorderThickness="0">
@@ -664,6 +692,9 @@
                     <TextBlock Text="Delos" Margin="0,16,0,0" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
                     <TextBlock Text="Isla dinámica para Windows" Margin="0,4,0,0" FontSize="13" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
                     <TextBlock x:Name="AboutVersion" Margin="0,4,0,0" FontSize="12" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                    <!-- cuanto gasta Delos -->
+                    <TextBlock x:Name="AboutUsage" Margin="0,12,0,0" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxWidth="420" Foreground="{DynamicResource Muted}"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
                         <TextBlock FontSize="13" FontWeight="Medium">
                             <Hyperlink Style="{StaticResource LinkText}" NavigateUri="https://github.com/jupass2612/Delos" Click="Uri_Click">GitHub</Hyperlink>

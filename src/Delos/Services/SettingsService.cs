@@ -66,6 +66,9 @@ public sealed class UserSettings
     // sin nada que mostrar la isla se esconde y sale por el borde de arriba
     public bool AutoHide { get; set; }
 
+    // chica / normal / grande
+    public string IslandSize { get; set; } = "normal";
+
     // atajos elegidos por accion (toggle, hide, mic, color, settings): "Ctrl+Alt+Space", "" = sin atajo; sin entrada = de fabrica
     public Dictionary<string, string>? Hotkeys { get; set; }
 }
@@ -139,6 +142,44 @@ public static class SettingsService
         change(Current);
         Save();
         Changed?.Invoke();
+    }
+
+    // escala de la isla segun el tamaño elegido
+    public static double IslandScale => Current.IslandSize switch
+    {
+        "chica" => 0.88,
+        "grande" => 1.18,
+        _ => 1.0,
+    };
+
+    // ---------- exportar / importar ----------
+
+    // lo que es de esta PC no viaja: token (cifrado con esta cuenta), pantalla y bienvenida
+    public static void Export(string path)
+    {
+        var copy = JsonSerializer.Deserialize<UserSettings>(JsonSerializer.Serialize(Current, Json), Json)!;
+        copy.GitHubTokenProtected = null;
+        copy.Screen = "primary";
+        File.WriteAllText(path, JsonSerializer.Serialize(copy, Json));
+    }
+
+    // regresa null si salio bien, o el error para enseñarlo
+    public static string? Import(string path)
+    {
+        try
+        {
+            var incoming = JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(path), Json);
+            if (incoming is null) return "El archivo está vacío.";
+            incoming.GitHubTokenProtected = Current.GitHubTokenProtected;
+            incoming.Screen = Current.Screen;
+            incoming.WelcomeShown = true;
+            Current = incoming;
+            Save();
+            Changed?.Invoke();
+            return null;
+        }
+        catch (JsonException) { return "No es un archivo de configuración de Delos."; }
+        catch (Exception ex) { return ex.Message; }
     }
 
     public static void Reset()

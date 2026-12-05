@@ -22,7 +22,7 @@ public partial class MiniIslandWindow : Window
     readonly DispatcherTimer _dwellTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly DispatcherTimer _alertTimer = new() { Interval = TimeSpan.FromSeconds(AlertSeconds) };
     // barritas: solo corren mientras suena algo y se ve esta mini isla
-    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
+    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(100) };
     readonly double[] _bars = new double[3];
     Func<float>? _peak;
     IntPtr _hwnd;
@@ -48,6 +48,7 @@ public partial class MiniIslandWindow : Window
 
         CapsLockConnector.Changed += RefreshBadges;
         MicConnector.Changed += RefreshBadges;
+        ApplyScale();
         ThemeService.Changed += OnThemeChanged;
         OnThemeChanged(ThemeService.Current);
         RefreshBadges();
@@ -95,6 +96,16 @@ public partial class MiniIslandWindow : Window
     }
 
     public IntPtr Handle => _hwnd;
+
+    // mismo tamaño que la principal
+    public void ApplyScale()
+    {
+        var s = SettingsService.IslandScale;
+        Root.LayoutTransform = s == 1 ? Transform.Identity : new ScaleTransform(s, s);
+        Width = 460 * s;
+        Height = 64 * s;
+        PositionWindow();
+    }
 
     void RefreshBadges()
     {
@@ -152,7 +163,9 @@ public partial class MiniIslandWindow : Window
         {
             var target = peak < 0.02 ? 0 : peak * (0.55 + 0.45 * Math.Sin(t * (5 + i * 1.9) + i));
             _bars[i] += (target - _bars[i]) * (target > _bars[i] ? 0.6 : 0.25);
-            ((System.Windows.Shapes.Rectangle)MiniBars.Children[i]).Height = 2 + _bars[i] * 10;
+            var bar = (System.Windows.Shapes.Rectangle)MiniBars.Children[i];
+            var h = Math.Round(2 + _bars[i] * 10);
+            if (Math.Abs(bar.Height - h) >= 1) bar.Height = h;
         }
     }
 

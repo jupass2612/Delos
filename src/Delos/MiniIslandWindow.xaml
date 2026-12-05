@@ -9,7 +9,7 @@
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 
     <!-- mini isla de las otras pantallas: un punto y las marcas; crece con los avisos urgentes -->
-    <Grid>
+    <Grid x:Name="Root">
         <Border x:Name="Pill"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                 Width="64" Height="24" CornerRadius="12"

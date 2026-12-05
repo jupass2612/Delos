@@ -102,6 +102,7 @@ public partial class App : Application
         ThemeService.LoadSaved();
         ShelfService.Load();
         SystemMonitor.Start();
+        UsageMonitor.Start();
 
         var store = new ActivityStore(Dispatcher);
         var media = new MediaService();
@@ -143,6 +144,7 @@ public partial class App : Application
         _server?.Dispose();
         _tray?.Dispose();
         _minis?.Dispose();
+        UsageMonitor.Save();
         _connectors?.Dispose();
         ReleaseSingleInstance();
         base.OnExit(e);

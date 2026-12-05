@@ -71,7 +71,8 @@ public partial class IslandWindow : Window
     DateTime _lastOverPill;
 
     // barritas de la musica (solo corre mientras se ven)
-    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+    // 15 cuadros por segundo: la ventana es transparente y redibujarla cuesta CPU
+    readonly DispatcherTimer _vizTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(66) };
     readonly AudioMeter _meter = new();
     readonly double[] _bars = new double[4];
     readonly Random _rng = new();
@@ -180,6 +181,8 @@ public partial class IslandWindow : Window
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(PositionWindow));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshExtras));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(ApplyAutoHide));
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(ApplyScale));
+        ApplyScale();
     }
 
     // ---------- arranque / win32 ----------
@@ -909,7 +912,10 @@ public partial class IslandWindow : Window
             var target = peak < 0.02 ? 0 : peak * (0.5 + 0.5 * wave) * (0.8 + 0.2 * _rng.NextDouble());
             // sube rapido y baja suave
             _bars[i] += (target - _bars[i]) * (target > _bars[i] ? 0.6 : 0.25);
-            ((Rectangle)VizBars.Children[i]).Height = 3 + _bars[i] * 13;
+            // si casi no cambio no se redibuja
+            var bar = (Rectangle)VizBars.Children[i];
+            var h = Math.Round(3 + _bars[i] * 13);
+            if (Math.Abs(bar.Height - h) >= 1) bar.Height = h;
         }
     }
 
@@ -1084,6 +1090,22 @@ public partial class IslandWindow : Window
         var d = Settings.Anim(Settings.MorphMs);
         PillShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, d) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d));
+    }
+
+    // ---------- tamaño ----------
+
+    double _scale;
+
+    // chica / normal / grande: se escala todo junto (la ventana crece igual)
+    void ApplyScale()
+    {
+        var s = SettingsService.IslandScale;
+        if (Math.Abs(s - _scale) < 0.001) return;
+        _scale = s;
+        Root.LayoutTransform = s == 1 ? Transform.Identity : new ScaleTransform(s, s);
+        Width = 520 * s;
+        Height = 520 * s;
+        PositionWindow();
     }
 
     // ---------- barra de la cancion ----------
