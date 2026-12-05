@@ -24,11 +24,11 @@ public partial class IslandWindow : Window
     // Osd: barra de volumen o brillo que se puede mover con el mouse
     enum IslandState { Idle, Activity, Osd, Expanded }
 
-    internal const int HotkeyToggleExpand = 1;
-    internal const int HotkeyToggleHidden = 2;
-    internal const int HotkeySettings = 3;
-    internal const int HotkeyMic = 4;
-    internal const int HotkeyColor = 5;
+    const int HotkeyToggleExpand = Hotkeys.ToggleExpand;
+    const int HotkeyToggleHidden = Hotkeys.ToggleHidden;
+    const int HotkeySettings = Hotkeys.OpenSettings;
+    const int HotkeyMic = Hotkeys.Mic;
+    const int HotkeyColor = Hotkeys.Color;
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
@@ -191,50 +191,53 @@ public partial class IslandWindow : Window
             IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
     }
 
-    // si otra app ya tiene el atajo se usa el siguiente y se avisa una vez
+    // si otra app ya tiene un atajo de fabrica se usa el siguiente y se avisa una vez
+    string _hotkeySig = "";
+
     void RegisterHotkeys()
     {
-        const uint ca = MOD_CONTROL | MOD_ALT, cas = MOD_CONTROL | MOD_ALT | MOD_SHIFT;
-        var taken = new List<string>();
-        void Reg(int id, string name, params (uint, uint, string)[] options)
-        {
-            var (text, first) = Hotkeys.Register(_hwnd, id, options);
-            if (!first) taken.Add(text is null ? $"{options[0].Item3} ({name}): ninguno libre" : $"{name}: {text}");
-        }
-
-        Reg(HotkeyToggleExpand, "abrir la isla", (ca, VK_SPACE, "Ctrl+Alt+Espacio"), (cas, VK_SPACE, "Ctrl+Alt+Shift+Espacio"), (ca, VK_I, "Ctrl+Alt+I"));
-        Reg(HotkeyToggleHidden, "ocultar", (ca, VK_D, "Ctrl+Alt+D"), (cas, VK_D, "Ctrl+Alt+Shift+D"));
-        Reg(HotkeySettings, "Ajustes", (ca, VK_OEM_COMMA, "Ctrl+Alt+,"), (cas, VK_OEM_COMMA, "Ctrl+Alt+Shift+,"));
-        Reg(HotkeyMic, "micrófono", (ca, VK_M, "Ctrl+Alt+M"), (cas, VK_M, "Ctrl+Alt+Shift+M"));
-        Reg(HotkeyColor, "color", (ca, VK_C, "Ctrl+Alt+C"), (cas, VK_C, "Ctrl+Alt+Shift+C"));
+        var moved = Hotkeys.Apply(_hwnd);
+        _hotkeySig = HotkeySignature();
         ApplyHotkeyTexts();
+        Hotkeys.Changed += () => Dispatcher.BeginInvoke(new Action(ApplyHotkeyTexts));
+        // al cambiar uno en Ajustes se registran de nuevo
+        SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var sig = HotkeySignature();
+            if (sig == _hotkeySig) return;
+            _hotkeySig = sig;
+            Hotkeys.Apply(_hwnd);
+        }));
 
-        if (taken.Count == 0) return;
+        if (moved.Count == 0) return;
         _store.UpsertLocal(new Models.ActivityRequest
         {
             Id = "delos-atajos",
             Title = "Otra app ya usa un atajo",
-            Subtitle = string.Join(" · ", taken),
+            Subtitle = string.Join(" · ", moved),
             Glyph = "E765",
             Source = "delos",
             Kind = Models.ActivityKinds.Info,
-            Actions = new() { new() { Id = "ok", Label = "Entendido" }, new() { Id = "see", Label = "Ver atajos" } },
+            Actions = new() { new() { Id = "ok", Label = "Entendido" }, new() { Id = "see", Label = "Cambiar atajos" } },
             Ttl = 0,
         }, action =>
         {
-            if (action == "see") SettingsWindow.Open(_updates);
+            if (action == "see") SettingsWindow.Open(_updates, "atajos");
         });
     }
+
+    static string HotkeySignature() =>
+        SettingsService.Current.Hotkeys is { } map ? string.Join("|", map.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}")) : "";
 
     // menu y textos de ayuda con el atajo que si quedo
     void ApplyHotkeyTexts()
     {
-        var open = Hotkeys.Text(HotkeyToggleExpand);
+        var open = Hotkeys.ActiveText(HotkeyToggleExpand);
         EmptyHint.Text = open is null ? "Sin actividades por ahora" : $"Sin actividades por ahora\n{open} abre y cierra la isla";
-        MicMenu.InputGestureText = Hotkeys.Text(HotkeyMic) ?? "";
-        ColorMenu.InputGestureText = Hotkeys.Text(HotkeyColor) ?? "";
-        SettingsMenu.InputGestureText = Hotkeys.Text(HotkeySettings) ?? "";
-        HideMenuItem.InputGestureText = Hotkeys.Text(HotkeyToggleHidden) ?? "";
+        MicMenu.InputGestureText = Hotkeys.ActiveText(HotkeyMic) ?? "";
+        ColorMenu.InputGestureText = Hotkeys.ActiveText(HotkeyColor) ?? "";
+        SettingsMenu.InputGestureText = Hotkeys.ActiveText(HotkeySettings) ?? "";
+        HideMenuItem.InputGestureText = Hotkeys.ActiveText(HotkeyToggleHidden) ?? "";
     }
 
     IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -274,11 +277,7 @@ public partial class IslandWindow : Window
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         ThemeService.Changed -= OnThemeChanged;
         if (_foregroundHook != IntPtr.Zero) UnhookWinEvent(_foregroundHook);
-        UnregisterHotKey(_hwnd, HotkeyToggleExpand);
-        UnregisterHotKey(_hwnd, HotkeyToggleHidden);
-        UnregisterHotKey(_hwnd, HotkeySettings);
-        UnregisterHotKey(_hwnd, HotkeyMic);
-        UnregisterHotKey(_hwnd, HotkeyColor);
+        Hotkeys.Release();
         _vizTimer.Stop();
         _meter.Dispose();
     }

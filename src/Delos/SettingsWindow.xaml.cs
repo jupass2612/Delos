@@ -35,8 +35,12 @@ public partial class SettingsWindow : Window
 
         _updates.StateChanged += OnUpdatesChanged;
         ThemeService.Changed += OnThemeChanged;
+        Hotkeys.Changed += OnHotkeysChanged;
         Closed += (_, _) =>
         {
+            // si cierras mientras eliges uno, los atajos vuelven
+            StopCapture();
+            Hotkeys.Changed -= OnHotkeysChanged;
             _updates.StateChanged -= OnUpdatesChanged;
             ThemeService.Changed -= OnThemeChanged;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
@@ -49,9 +53,11 @@ public partial class SettingsWindow : Window
     }
 
     // una sola ventana de ajustes a la vez
-    public static void Open(UpdateService updates)
+    // page: "atajos" abre directo en esa pagina
+    public static void Open(UpdateService updates, string? page = null)
     {
         _instance ??= new SettingsWindow(updates);
+        if (page == "atajos") _instance.NavShortcuts.IsChecked = true;
         _instance.Show();
         if (_instance.WindowState == WindowState.Minimized) _instance.WindowState = WindowState.Normal;
         _instance.Activate();
@@ -149,34 +155,192 @@ public partial class SettingsWindow : Window
     }
 
     // Principal, Donde trabajas y una opcion por cada pantalla extra
-    // los atajos que si quedaron (si otra app tenia uno se uso el siguiente)
+    // ---------- atajos ----------
+
+    // la accion que esta esperando su combinacion nueva
+    Hotkeys.Action? _capturing;
+    // resultado del ultimo cambio, se ensena en su fila
+    (int Id, string Text, bool Bad)? _hotkeyMessage;
+
     void BuildHotkeys()
     {
-        var rows = new (StackPanel Panel, int Id, string Default)[]
-        {
-            (KeysToggle, IslandWindow.HotkeyToggleExpand, "Ctrl+Alt+Espacio"),
-            (KeysHide, IslandWindow.HotkeyToggleHidden, "Ctrl+Alt+D"),
-            (KeysSettings, IslandWindow.HotkeySettings, "Ctrl+Alt+,"),
-            (KeysMic, IslandWindow.HotkeyMic, "Ctrl+Alt+M"),
-            (KeysColor, IslandWindow.HotkeyColor, "Ctrl+Alt+C"),
-        };
+        HotkeyRows.Children.Clear();
         var moved = new List<string>();
-        foreach (var (panel, id, def) in rows)
+        var all = Hotkeys.All;
+        for (var i = 0; i < all.Length; i++)
         {
-            panel.Children.Clear();
-            var text = Hotkeys.Text(id);
-            if (text is null)
+            var a = all[i];
+            var status = Hotkeys.StatusOf(a.Id);
+            var custom = Hotkeys.Custom(a.Key);
+            if (status == Hotkeys.Status.Fallback) moved.Add(a.Defaults[0].Text);
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // nombre y, abajo, el estado
+            var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+            left.Children.Add(new TextBlock { Text = a.Name, Style = (Style)FindResource("RowTitle") });
+            var (note, bad) = _hotkeyMessage is { } m && m.Id == a.Id ? (m.Text, m.Bad)
+                : _capturing == a ? ("Presiona la combinación · Esc cancela · Supr lo quita. Si no pasa nada, otra app ya la tiene", false)
+                : status switch
+                {
+                    Hotkeys.Status.Taken => ("Otra app ya lo usa: elige otro", true),
+                    Hotkeys.Status.Fallback => ($"{a.Defaults[0].Text} lo usa otra app; se usa este", false),
+                    Hotkeys.Status.Off => ("Sin atajo", false),
+                    _ => (custom == null ? "" : "Personalizado", false),
+                };
+            if (note.Length > 0)
             {
-                panel.Children.Add(new TextBlock { Text = "Ocupado por otra app", Style = (Style)FindResource("RowDesc"), VerticalAlignment = VerticalAlignment.Center });
-                moved.Add(def);
-                continue;
+                var desc = new TextBlock { Text = note, Style = (Style)FindResource("RowDesc") };
+                if (bad) desc.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+                left.Children.Add(desc);
             }
-            if (text != def) moved.Add(def);
-            foreach (var key in text.Split('+'))
-                panel.Children.Add(new Border { Style = (Style)FindResource("KeyChip"), Child = new TextBlock { Text = key, Style = (Style)FindResource("KeyText") } });
+            grid.Children.Add(left);
+
+            // teclas
+            var keys = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var text = _capturing == a ? null : Hotkeys.Text(a.Id);
+            if (_capturing == a)
+                keys.Children.Add(Chip("…", accent: true));
+            else if (text is null)
+                keys.Children.Add(new TextBlock { Text = "—", Style = (Style)FindResource("RowDesc"), VerticalAlignment = VerticalAlignment.Center });
+            else
+                foreach (var k in SplitKeys(text)) keys.Children.Add(Chip(k, accent: false));
+            Grid.SetColumn(keys, 1);
+            grid.Children.Add(keys);
+
+            // botones: cambiar / cancelar y regresar al de fabrica
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var change = new Button { Content = _capturing == a ? "Cancelar" : "Cambiar", Style = (Style)FindResource("SecondaryButton") };
+            change.Click += (_, _) => { if (_capturing == a) StopCapture(); else StartCapture(a); };
+            buttons.Children.Add(change);
+            if (custom != null && _capturing != a)
+            {
+                var reset = new Button { Content = "↺", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Regresar al de fábrica" };
+                reset.Click += (_, _) => SetHotkey(a, null);
+                buttons.Children.Add(reset);
+            }
+            Grid.SetColumn(buttons, 2);
+            grid.Children.Add(buttons);
+
+            var row = new Border { Style = (Style)FindResource("Row"), Child = grid };
+            if (i == all.Length - 1) row.BorderThickness = new Thickness(0);
+            HotkeyRows.Children.Add(row);
         }
+
         HotkeysNote.Text = moved.Count == 0 ? "" :
-            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), así que Delos usa el que ves arriba. Al reiniciar Delos vuelve a intentar el original.";
+            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), por eso Delos usa otro. Puedes elegir el que quieras con Cambiar.";
+    }
+
+    // "Ctrl+Alt+Shift+," -> Ctrl, Alt, Shift, ","  (el "+" como tecla tambien)
+    static IEnumerable<string> SplitKeys(string text)
+    {
+        var parts = text.Split('+').ToList();
+        if (text.EndsWith("++")) { parts.RemoveAll(p => p.Length == 0); parts.Add("+"); }
+        return parts.Where(p => p.Length > 0);
+    }
+
+    Border Chip(string key, bool accent)
+    {
+        var t = new TextBlock { Text = key, Style = (Style)FindResource("KeyText") };
+        var b = new Border { Style = (Style)FindResource("KeyChip"), Child = t };
+        if (accent) b.SetResourceReference(Border.BorderBrushProperty, "Accent");
+        return b;
+    }
+
+    void OnHotkeysChanged() => Dispatcher.BeginInvoke(new Action(() => { if (_capturing is null) BuildHotkeys(); }));
+
+    void StartCapture(Hotkeys.Action a)
+    {
+        _capturing = a;
+        _hotkeyMessage = null;
+        // se sueltan los de Delos para que la combinacion llegue aqui y no dispare la accion
+        Hotkeys.Suspend();
+        Activate();
+        Focus();
+        BuildHotkeys();
+    }
+
+    void StopCapture()
+    {
+        if (_capturing is null) return;
+        _capturing = null;
+        Hotkeys.Resume();
+        BuildHotkeys();
+    }
+
+    // null = de fabrica, "" = sin atajo
+    void SetHotkey(Hotkeys.Action a, string? value)
+    {
+        _capturing = null;
+        SettingsService.Update(s =>
+        {
+            s.Hotkeys ??= new Dictionary<string, string>();
+            if (value is null) s.Hotkeys.Remove(a.Key);
+            else s.Hotkeys[a.Key] = value;
+        });
+        Hotkeys.Resume();
+        var status = Hotkeys.StatusOf(a.Id);
+        _hotkeyMessage = value == "" ? (a.Id, "Sin atajo", false)
+            : status == Hotkeys.Status.Taken ? (a.Id, "Otra app ya lo usa: elige otro", true)
+            : (a.Id, "Listo", false);
+        BuildHotkeys();
+    }
+
+    // la combinacion nueva llega aqui mientras se esta eligiendo
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (_capturing is not { } a)
+        {
+            base.OnPreviewKeyDown(e);
+            return;
+        }
+        e.Handled = true;
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var mods = Keyboard.Modifiers;
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+            return; // falta la tecla principal
+
+        if (mods == ModifierKeys.None && key == Key.Escape)
+        {
+            StopCapture();
+            return;
+        }
+        if (mods == ModifierKeys.None && key is Key.Delete or Key.Back)
+        {
+            SetHotkey(a, "");
+            return;
+        }
+
+        // con solo Shift o sin modificador se dispararia al escribir
+        if ((mods & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == 0)
+        {
+            _hotkeyMessage = (a.Id, "Debe llevar Ctrl, Alt o Win", true);
+            BuildHotkeys();
+            return;
+        }
+
+        var saved = Hotkeys.Save(mods, key);
+        var combo = Hotkeys.Parse(saved);
+        // que no choque con otro atajo de Delos
+        var clash = Hotkeys.All.FirstOrDefault(o => o != a && Hotkeys.Text(o.Id) == combo?.Text && Hotkeys.StatusOf(o.Id) != Hotkeys.Status.Off);
+        if (combo is null || clash is not null)
+        {
+            _hotkeyMessage = (a.Id, clash is null ? "Esa tecla no se puede usar" : $"Ya lo usa \"{clash.Name}\"", true);
+            BuildHotkeys();
+            return;
+        }
+        SetHotkey(a, saved);
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        // si te vas a otra ventana se cancela y los atajos vuelven
+        StopCapture();
     }
 
     void BuildScreenOptions()

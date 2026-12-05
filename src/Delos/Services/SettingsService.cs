@@ -65,6 +65,9 @@ public sealed class UserSettings
     public bool Bubble { get; set; } = true;
     // sin nada que mostrar la isla se esconde y sale por el borde de arriba
     public bool AutoHide { get; set; }
+
+    // atajos elegidos por accion (toggle, hide, mic, color, settings): "Ctrl+Alt+Space", "" = sin atajo; sin entrada = de fabrica
+    public Dictionary<string, string>? Hotkeys { get; set; }
 }
 
 public static class SettingsService

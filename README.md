@@ -101,6 +101,8 @@ Se configuran en *Ajustes → Apariencia*.
 
 ## Más atajos
 
+Todos los atajos se pueden cambiar en *Ajustes → Atajos*: *Cambiar* y presiona la combinación (debe llevar Ctrl, Alt o Win; Supr lo quita, ↺ lo regresa al de fábrica). Si otra app ya tiene uno de fábrica, Delos usa una alternativa y te avisa.
+
 - `Ctrl+Alt+M`: silenciar o activar el micrófono.
 - `Ctrl+Alt+C`: tomar un color de cualquier parte de la pantalla; la isla enseña el color mientras mueves el cursor, clic lo copia en HEX (Esc cancela).
 
