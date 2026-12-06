@@ -719,6 +719,35 @@
 
                     <!-- historial del portapapeles -->
                     <StackPanel x:Name="ClipPanel" Visibility="Collapsed">
+                        <!-- colores que tomaste con Ctrl+Alt+C: clic los vuelve a copiar -->
+                        <Grid x:Name="ColorsRow" Margin="0,0,0,10" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Colores" FontSize="11" VerticalAlignment="Center" Margin="2,0,10,0"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                            <ItemsControl x:Name="ColorsList" Grid.Column="1" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Swatch" Width="22" Height="22" CornerRadius="6" Margin="0,0,6,0" Cursor="Hand"
+                                                Background="{Binding Brush}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1"
+                                                ToolTip="{Binding Hex}" MouseLeftButtonUp="ColorSwatch_Click"/>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="Swatch" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Swatch" Property="BorderBrush" Value="{DynamicResource TextPrimary}"/>
+                                            </Trigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11"
+                                    Content="&#xE790;" Click="PickColor_Click" ToolTip="Tomar otro color"/>
+                        </Grid>
                         <ScrollViewer x:Name="ClipHost" MaxHeight="256" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="ClipList">
                                 <ItemsControl.ItemTemplate>

@@ -126,6 +126,8 @@ public partial class IslandWindow : Window
         ShelfList.ItemsSource = ShelfService.Items;
         ClipList.ItemsSource = ClipboardHistoryConnector.Items;
         HistoryList.ItemsSource = HistoryService.Items;
+        ColorsList.ItemsSource = ColorHistory.Items;
+        ColorHistory.Items.CollectionChanged += (_, _) => RefreshExtras();
         HistoryService.Attach(_store);
         HistoryService.Changed += RefreshExtras;
 
@@ -864,6 +866,9 @@ public partial class IslandWindow : Window
         HistoryHost.Visibility = HistoryFooter.Visibility = history > 0 ? Visibility.Visible : Visibility.Collapsed;
         HistoryEmpty.Visibility = history == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        // colores recientes
+        ColorsRow.Visibility = ColorHistory.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
         // portapapeles
         var clips = ClipboardHistoryConnector.Items.Count;
         ClipCount.Text = clips.ToString();
@@ -1577,6 +1582,19 @@ public partial class IslandWindow : Window
     }
 
     void ClipClear_Click(object sender, RoutedEventArgs e) => ClipboardHistoryConnector.Clear();
+
+    // un color reciente: se copia en tu formato y salen los demas formatos
+    void ColorSwatch_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ColorEntry c }) _picker.ShowPicked(c.Color);
+        e.Handled = true;
+    }
+
+    void PickColor_Click(object sender, RoutedEventArgs e)
+    {
+        SetState(ResolveCompactState());
+        _picker.Start();
+    }
 
     // ---------- avisos que se fueron ----------
 

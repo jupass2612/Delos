@@ -69,6 +69,9 @@ public sealed class UserSettings
     // chica / normal / grande
     public string IslandSize { get; set; } = "normal";
 
+    // formato al tomar un color: hex, rgb, hsl, wpf, argb (el ultimo que elegiste)
+    public string ColorFormat { get; set; } = "hex";
+
     // es / en; vacio = el de Windows
     public string? Language { get; set; }
 
