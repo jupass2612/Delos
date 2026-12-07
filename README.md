@@ -32,7 +32,7 @@ O abre `Delos.sln` en Visual Studio 2022 y dale F5.
 
 Descarga `Delos-win-Setup.exe` del [último release](https://github.com/jupass2612/Delos/releases/latest) y ejecútalo. Si no tienes el runtime de .NET 8 Desktop, el instalador lo baja.
 
-Delos se actualiza solo: busca versiones nuevas al abrir y cada 6 horas, las descarga en segundo plano y te avisa en la isla. La actualización se instala al reiniciar Delos, o al momento con clic derecho → *Actualizar y reiniciar*.
+Delos se actualiza solo: busca versiones nuevas al abrir y cada 6 horas, las descarga en segundo plano y te avisa en la isla. La actualización se instala sola al cerrar Delos, o de madrugada si llevas un rato sin usar la PC; también al momento con clic derecho → *Actualizar y reiniciar*. Después de actualizar, la isla te enseña lo nuevo de la versión con un botón *Ver más*.
 
 Si Delos truena, el detalle queda en `%APPDATA%\Delos\crash.log`.
 
@@ -111,7 +111,7 @@ Se configuran en *Ajustes → Apariencia*.
 
 ## Más atajos
 
-Todos los atajos se pueden cambiar en *Ajustes → Atajos*: *Cambiar* y presiona la combinación (debe llevar Ctrl, Alt o Win; Supr lo quita, ↺ lo regresa al de fábrica). Si otra app ya tiene uno de fábrica, Delos usa una alternativa y te avisa.
+La lista completa de atajos y gestos está en *Ajustes → Acerca de*. Todos los atajos se pueden cambiar en *Ajustes → Atajos*: *Cambiar* y presiona la combinación (debe llevar Ctrl, Alt o Win; Supr lo quita, ↺ lo regresa al de fábrica). Si otra app ya tiene uno de fábrica, Delos usa una alternativa y te avisa.
 
 - `Ctrl+Alt+M`: silenciar o activar el micrófono.
 - `Ctrl+Alt+P`: genera una contraseña segura (generador criptográfico de Windows, 20 caracteres de fábrica), la copia sin que quede en el historial de Windows ni en el de Delos y la borra del portapapeles al minuto. Largo, símbolos y caracteres parecidos en *Ajustes → General*.
