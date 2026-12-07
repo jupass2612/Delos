@@ -43,6 +43,9 @@ public static class UsageMonitor
     {
         ReadyMs ??= SinceProcessStart();
         LogStartup();
+        // el arranque deja mucha basura (WMI, WinRT, iconos); se limpia una vez para bajar la memoria
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
     }
 
     // un renglon por arranque (los ultimos 20) en arranque.log

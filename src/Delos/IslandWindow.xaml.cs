@@ -29,6 +29,7 @@ public partial class IslandWindow : Window
     const int HotkeySettings = Hotkeys.OpenSettings;
     const int HotkeyMic = Hotkeys.Mic;
     const int HotkeyColor = Hotkeys.Color;
+    const int HotkeyPassword = Hotkeys.Password;
 
     // tamaños de cada estado
     static readonly Size IdleSize = new(132, 34);
@@ -101,6 +102,7 @@ public partial class IslandWindow : Window
     bool _keyboardOn;
     IntPtr _prevForeground;
     readonly ColorPicker _picker;
+    readonly PasswordTool _passwords;
 
     // se guarda la referencia para que el GC no se lleve el callback
     WinEventProc? _foregroundProc;
@@ -136,6 +138,7 @@ public partial class IslandWindow : Window
         CapsLockConnector.Changed += RefreshExtras;
         MicConnector.Changed += RefreshExtras;
         _picker = new ColorPicker(_store);
+        _passwords = new PasswordTool(_store);
         Deactivated += (_, _) => DisableKeyboard();
         WeatherConnector.Changed += RefreshExtras;
         SystemMonitor.Sampled += RefreshStats;
@@ -257,6 +260,7 @@ public partial class IslandWindow : Window
         EmptyHint.Text = Loc.T(open is null ? "Sin actividades por ahora" : $"Sin actividades por ahora\n{open} abre y cierra la isla");
         MicMenu.InputGestureText = Hotkeys.ActiveText(HotkeyMic) ?? "";
         ColorMenu.InputGestureText = Hotkeys.ActiveText(HotkeyColor) ?? "";
+        PasswordMenu.InputGestureText = Hotkeys.ActiveText(HotkeyPassword) ?? "";
         SettingsMenu.InputGestureText = Hotkeys.ActiveText(HotkeySettings) ?? "";
         HideMenuItem.InputGestureText = Hotkeys.ActiveText(HotkeyToggleHidden) ?? "";
     }
@@ -287,6 +291,10 @@ public partial class IslandWindow : Window
                 break;
             case HotkeyColor:
                 _picker.Start();
+                handled = true;
+                break;
+            case HotkeyPassword:
+                _passwords.Generate();
                 handled = true;
                 break;
         }
@@ -1419,6 +1427,7 @@ public partial class IslandWindow : Window
 
     void MicMenu_Click(object sender, RoutedEventArgs e) => MicConnector.Toggle();
     void ColorMenu_Click(object sender, RoutedEventArgs e) => _picker.Start();
+    void PasswordMenu_Click(object sender, RoutedEventArgs e) => _passwords.Generate();
 
     // ---------- bandeja: soltar archivos en la isla ----------
 

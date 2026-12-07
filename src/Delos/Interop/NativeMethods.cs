@@ -20,6 +20,7 @@ internal static class NativeMethods
     public const uint VK_M = 0x4D;
     public const uint VK_C = 0x43;
     public const uint VK_I = 0x49;
+    public const uint VK_P = 0x50;
     public const uint VK_OEM_COMMA = 0xBC;
 
     public const uint EVENT_SYSTEM_FOREGROUND = 0x3;

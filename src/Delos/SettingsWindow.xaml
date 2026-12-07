@@ -268,6 +268,45 @@
                                       AutomationProperties.Name="Avisos urgentes en todas las pantallas" Click="MultiMonitor_Click"/>
                         </Grid>
                     </Border>
+                    <TextBlock Text="CONTRASEÑAS" Style="{StaticResource GroupLabel}" Margin="0,24,0,8"/>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Largo" Style="{StaticResource RowTitle}"/>
+                                <TextBlock x:Name="PasswordInfo" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="3" CornerRadius="8"
+                                    Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="Pass16" Content="16" Tag="16" GroupName="PassLen" Style="{StaticResource Segment}" Checked="PassLength_Checked"/>
+                                    <RadioButton x:Name="Pass20" Content="20" Tag="20" GroupName="PassLen" Style="{StaticResource Segment}" Checked="PassLength_Checked"/>
+                                    <RadioButton x:Name="Pass24" Content="24" Tag="24" GroupName="PassLen" Style="{StaticResource Segment}" Checked="PassLength_Checked"/>
+                                    <RadioButton x:Name="Pass32" Content="32" Tag="32" GroupName="PassLen" Style="{StaticResource Segment}" Checked="PassLength_Checked"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Símbolos" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Agrega !@#$%^&amp;* y similares (algunos sistemas viejos no los aceptan)" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PassSymbolsToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Símbolos" Click="PasswordOption_Click"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Row}">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Evitar caracteres parecidos" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Sin 0/O, 1/l/I ni |, para poder leerla o dictarla" Style="{StaticResource RowDesc}"/>
+                            </StackPanel>
+                            <CheckBox x:Name="PassAmbiguousToggle" Style="{StaticResource Toggle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Evitar caracteres parecidos" Click="PasswordOption_Click"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="OTROS" Style="{StaticResource GroupLabel}" Margin="0,24,0,8"/>
                     <Border Style="{StaticResource Row}">
                         <Grid>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">

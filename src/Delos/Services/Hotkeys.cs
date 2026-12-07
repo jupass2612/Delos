@@ -14,7 +14,7 @@ public static class Hotkeys
     // ok: quedo el que pediste · fallback: se uso otro de fabrica · taken: otra app lo tiene · off: lo quitaste
     public enum Status { Ok, Fallback, Taken, Off }
 
-    public const int ToggleExpand = 1, ToggleHidden = 2, OpenSettings = 3, Mic = 4, Color = 5;
+    public const int ToggleExpand = 1, ToggleHidden = 2, OpenSettings = 3, Mic = 4, Color = 5, Password = 6;
 
     const uint Ca = MOD_CONTROL | MOD_ALT, Cas = MOD_CONTROL | MOD_ALT | MOD_SHIFT;
 
@@ -28,6 +28,8 @@ public static class Hotkeys
             new[] { new Combo(Ca, VK_M, "Ctrl+Alt+M"), new Combo(Cas, VK_M, "Ctrl+Alt+Shift+M") }),
         new(Color, "color", "Tomar un color de la pantalla",
             new[] { new Combo(Ca, VK_C, "Ctrl+Alt+C"), new Combo(Cas, VK_C, "Ctrl+Alt+Shift+C") }),
+        new(Password, "password", "Generar una contraseña",
+            new[] { new Combo(Ca, VK_P, "Ctrl+Alt+P"), new Combo(Cas, VK_P, "Ctrl+Alt+Shift+P") }),
         new(OpenSettings, "settings", "Abrir Ajustes",
             new[] { new Combo(Ca, VK_OEM_COMMA, "Ctrl+Alt+,"), new Combo(Cas, VK_OEM_COMMA, "Ctrl+Alt+Shift+,") }),
     };

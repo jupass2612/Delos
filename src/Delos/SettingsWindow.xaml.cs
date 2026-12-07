@@ -80,6 +80,13 @@ public partial class SettingsWindow : Window
         SpeedSlow.IsChecked = s.OpenSpeed == "lento";
         LangEs.IsChecked = Loc.En == false;
         LangEn.IsChecked = Loc.En;
+        Pass16.IsChecked = s.PasswordLength == 16;
+        Pass20.IsChecked = s.PasswordLength is not (16 or 24 or 32);
+        Pass24.IsChecked = s.PasswordLength == 24;
+        Pass32.IsChecked = s.PasswordLength == 32;
+        PassSymbolsToggle.IsChecked = s.PasswordSymbols;
+        PassAmbiguousToggle.IsChecked = s.PasswordAvoidAmbiguous;
+        UpdatePasswordInfo();
         SizeSmall.IsChecked = s.IslandSize == "chica";
         SizeNormal.IsChecked = s.IslandSize is not ("chica" or "grande");
         SizeLarge.IsChecked = s.IslandSize == "grande";
@@ -549,6 +556,37 @@ public partial class SettingsWindow : Window
         SettingsService.Update(s => s.Language = lang);
         LangNote.Text = (lang == "en") == Loc.En ? "" : lang == "en" ? "Applies after restarting Delos" : "Se aplica al reiniciar Delos";
         LangRestart.Visibility = LangNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------- contraseñas ----------
+
+    void PassLength_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string t } && int.TryParse(t, out var n) && SettingsService.Current.PasswordLength != n)
+            SettingsService.Update(s => s.PasswordLength = n);
+        UpdatePasswordInfo();
+    }
+
+    void PasswordOption_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsService.Update(s =>
+        {
+            s.PasswordSymbols = PassSymbolsToggle.IsChecked == true;
+            s.PasswordAvoidAmbiguous = PassAmbiguousToggle.IsChecked == true;
+        });
+        UpdatePasswordInfo();
+    }
+
+    // que tan segura sale con lo elegido
+    void UpdatePasswordInfo()
+    {
+        if (PasswordInfo is null) return;
+        var s = SettingsService.Current;
+        var o = new PasswordGenerator.Options(s.PasswordLength, s.PasswordSymbols, s.PasswordAvoidAmbiguous);
+        var bits = PasswordGenerator.Bits(o);
+        var keys = Hotkeys.ActiveText(Hotkeys.Password);
+        PasswordInfo.Text = Loc.T($"{PasswordGenerator.Strength(bits)} ({bits} bits)") +
+                            (keys is null ? "" : Loc.T($" · {keys} la genera y la copia"));
     }
 
     void Size_Checked(object sender, RoutedEventArgs e)

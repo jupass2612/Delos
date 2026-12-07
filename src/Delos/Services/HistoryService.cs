@@ -10,7 +10,7 @@ public static class HistoryService
     const int Max = 40;
 
     // lo que no vale la pena guardar: volumen, brillo, el color, el micro con el atajo
-    static readonly string[] Skip = { "delos.color", "delos.micro", "delos.audio" };
+    static readonly string[] Skip = { "delos.color", "delos.micro", "delos.audio", "delos.contrasena" };
 
     public static ObservableCollection<HistoryItem> Items { get; } = new();
     public static event Action? Changed;

@@ -24,7 +24,9 @@ public sealed class ActivityStore
     public Task<string?> UpsertAsync(ActivityRequest r) => _ui.InvokeAsync(() => Upsert(r)).Task;
     public Task<bool> RemoveAsync(string id) => _ui.InvokeAsync(() => Remove(id)).Task;
     public Task ClearAsync() => _ui.InvokeAsync(Clear).Task;
-    public Task<List<ActivityDto>> SnapshotAsync() => _ui.InvokeAsync(() => Items.Select(ActivityDto.From).ToList()).Task;
+    // lo privado (la contraseña que enseñas con "Ver") no sale por la API
+    public Task<List<ActivityDto>> SnapshotAsync() =>
+        _ui.InvokeAsync(() => Items.Where(a => a.Source != "delos.contrasena").Select(ActivityDto.From).ToList()).Task;
 
     // para los conectores internos (ya en el hilo de UI); sus botones los atiende local
     public string? UpsertLocal(ActivityRequest r, Action<string>? local)

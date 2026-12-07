@@ -72,6 +72,11 @@ public sealed class UserSettings
     // formato al tomar un color: hex, rgb, hsl, wpf, argb (el ultimo que elegiste)
     public string ColorFormat { get; set; } = "hex";
 
+    // generador de contraseñas
+    public int PasswordLength { get; set; } = 20;
+    public bool PasswordSymbols { get; set; } = true;
+    public bool PasswordAvoidAmbiguous { get; set; } = true;
+
     // es / en; vacio = el de Windows
     public string? Language { get; set; }
 

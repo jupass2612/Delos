@@ -20,6 +20,7 @@
     <Compile Include="..\..\src\Delos\Services\SecretDetector.cs" Link="App\SecretDetector.cs" />
     <Compile Include="..\..\src\Delos\Services\LocText.cs" Link="App\LocText.cs" />
     <Compile Include="..\..\src\Delos\Calendar\Ics.cs" Link="App\Ics.cs" />
+    <Compile Include="..\..\src\Delos\Services\PasswordGenerator.cs" Link="App\PasswordGenerator.cs" />
   </ItemGroup>
 
 </Project>
