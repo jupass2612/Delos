@@ -114,6 +114,7 @@ Se configuran en *Ajustes → Apariencia*.
 Todos los atajos se pueden cambiar en *Ajustes → Atajos*: *Cambiar* y presiona la combinación (debe llevar Ctrl, Alt o Win; Supr lo quita, ↺ lo regresa al de fábrica). Si otra app ya tiene uno de fábrica, Delos usa una alternativa y te avisa.
 
 - `Ctrl+Alt+M`: silenciar o activar el micrófono.
+- `Ctrl+Alt+P`: genera una contraseña segura (generador criptográfico de Windows, 20 caracteres de fábrica), la copia sin que quede en el historial de Windows ni en el de Delos y la borra del portapapeles al minuto. Largo, símbolos y caracteres parecidos en *Ajustes → General*.
 - `Ctrl+Alt+C`: tomar un color de cualquier parte de la pantalla. Junto al cursor sale una lupa con los píxeles ampliados; clic lo copia en tu formato (HEX, RGB, HSL, WPF o ARGB; el último que elijas se queda) y los últimos 10 quedan en la pestaña Portapapeles. Esc cancela.
 
 ## Pestañas de la isla abierta
