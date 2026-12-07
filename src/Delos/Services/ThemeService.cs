@@ -34,18 +34,20 @@ public static class ThemeService
         new IslandTheme("electrico", "Eléctrico",
             Bg: "#1E272E", Border: "#2C3842", Chip: "#26323B",
             Text: "#F5F6FA", Sub: "#B8C2CC", Icon: "#00CEC9",
-            Accent: "#0984E3", Accent2: "#00CEC9", Track: "#2E3B46",
-            Button: "#0984E3", ButtonFg: "#F5F6FA", Shadow: false,
+            // ajustados a contraste 4.5:1 (antes #0984E3 en los dos)
+            Accent: "#2793E6", Accent2: "#00CEC9", Track: "#2E3B46",
+            Button: "#0872C3", ButtonFg: "#F5F6FA", Shadow: false,
             Muted: "#8C99A6", Surface2: "#192127", SecondaryBorder: "#2E3B46",
             Danger: "#F87171", DangerChip: "#3A2A30", Desk: "#E4E7EE"),
 
         // isla clara arena, texto verde bosque, acento terracota
         new IslandTheme("bosque", "Bosque",
             Bg: "#F5E6CC", Border: "#E3CFAB", Chip: "#EBD7B4",
-            Text: "#2D4F1E", Sub: "#4A4A4A", Icon: "#B85A3E",
-            Accent: "#E27D60", Accent2: "#2D4F1E", Track: "#E6D2AE",
+            // terracota mas profunda para que se lea (antes #B85A3E / #E27D60)
+            Text: "#2D4F1E", Sub: "#4A4A4A", Icon: "#934832",
+            Accent: "#95523F", Accent2: "#2D4F1E", Track: "#E6D2AE",
             Button: "#2D4F1E", ButtonFg: "#F5E6CC", Shadow: true,
-            Muted: "#6B6B6B", Surface2: "#EFDDBD", SecondaryBorder: "#D9C39C",
+            Muted: "#676767", Surface2: "#EFDDBD", SecondaryBorder: "#D9C39C",
             Danger: "#B42318", DangerChip: "#F3D3C6", Desk: "#E9E2D6"),
 
         // pizarra con coral, morado y menta

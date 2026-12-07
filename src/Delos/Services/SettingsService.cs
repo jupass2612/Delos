@@ -77,6 +77,12 @@ public sealed class UserSettings
     public bool PasswordSymbols { get; set; } = true;
     public bool PasswordAvoidAmbiguous { get; set; } = true;
 
+    // para enseñar las novedades una vez despues de actualizar
+    public string? LastVersion { get; set; }
+
+    // pistas de cada pestaña que ya viste
+    public List<string>? HintsSeen { get; set; }
+
     // es / en; vacio = el de Windows
     public string? Language { get; set; }
 

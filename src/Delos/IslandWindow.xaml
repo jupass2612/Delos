@@ -259,8 +259,9 @@
                 <Grid x:Name="IdleView" IsHitTestVisible="False">
                     <StackPanel x:Name="IdleIndicators" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0">
                         <StackPanel x:Name="IdleWeather" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
-                            <TextBlock x:Name="IdleWeatherSymbol" FontFamily="Segoe UI Symbol" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource IconBrush}"/>
+                            <Viewbox Width="13" Height="13" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                <Path x:Name="IdleWeatherIcon" Style="{StaticResource IconStroke}" Stroke="{DynamicResource IconBrush}" StrokeThickness="2"/>
+                            </Canvas></Viewbox>
                             <TextBlock x:Name="IdleWeatherTemp" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextPrimary}"/>
                         </StackPanel>
@@ -273,7 +274,9 @@
                             </StackPanel>
                         </Border>
                         <Border x:Name="IdleCaps" Style="{StaticResource CapsBadge}" Margin="0,0,10,0">
-                            <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                            <Viewbox Width="11" Height="11" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                <Path Data="M12 4l7 8h-4v4H9v-4H5zM9 20h6" Style="{StaticResource IconStroke}" Stroke="{DynamicResource Accent}" StrokeThickness="2.2"/>
+                            </Canvas></Viewbox>
                         </Border>
                         <StackPanel x:Name="IdleHistory" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,10,0">
                             <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
@@ -344,7 +347,9 @@
                             <TextBlock x:Name="ActMoreText" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
                         </Border>
                         <Border x:Name="ActCaps" Style="{StaticResource CapsBadge}" Margin="8,0,0,0">
-                            <TextBlock Text="⇪" FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                            <Viewbox Width="11" Height="11" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                <Path Data="M12 4l7 8h-4v4H9v-4H5zM9 20h6" Style="{StaticResource IconStroke}" Stroke="{DynamicResource Accent}" StrokeThickness="2.2"/>
+                            </Canvas></Viewbox>
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -404,7 +409,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <Border x:Name="HistoryBadge" CornerRadius="7" MinWidth="14" Height="14" Padding="4,0" Margin="6,0,0,0"
-                                            Background="{DynamicResource Accent}" Visibility="Collapsed" VerticalAlignment="Center">
+                                            Background="{DynamicResource ButtonBg}" Visibility="Collapsed" VerticalAlignment="Center">
                                         <TextBlock x:Name="HistoryCount" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource ButtonFg}"/>
                                     </Border>
@@ -413,8 +418,9 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <StackPanel x:Name="HeaderWeather" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,0" Background="Transparent">
-                                <TextBlock x:Name="HeaderWeatherSymbol" FontFamily="Segoe UI Symbol" FontSize="13" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource IconBrush}"/>
+                                <Viewbox Width="14" Height="14" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                    <Path x:Name="HeaderWeatherIcon" Style="{StaticResource IconStroke}" Stroke="{DynamicResource IconBrush}" StrokeThickness="2"/>
+                                </Canvas></Viewbox>
                                 <TextBlock x:Name="HeaderWeatherTemp" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
@@ -422,6 +428,21 @@
                                        Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </Grid>
+
+                    <!-- pista la primera vez que abres cada pestaña -->
+                    <Border x:Name="TabHint" CornerRadius="10" Padding="10,7" Margin="0,0,0,12" Visibility="Collapsed"
+                            Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE82F;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,1,8,0" VerticalAlignment="Top"
+                                       Foreground="{DynamicResource Accent}"/>
+                            <TextBlock x:Name="TabHintText" Grid.Column="1" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                        </Grid>
+                    </Border>
 
                     <!-- inicio: musica + actividades -->
                     <StackPanel x:Name="HomePanel">

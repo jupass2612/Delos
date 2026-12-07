@@ -56,11 +56,56 @@ public partial class SettingsWindow : Window
     // page: "atajos" abre directo en esa pagina
     public static void Open(UpdateService updates, string? page = null)
     {
+        var fresh = _instance is null;
         _instance ??= new SettingsWindow(updates);
         if (page == "atajos") _instance.NavShortcuts.IsChecked = true;
         _instance.Show();
+        // en la pantalla donde estas (la del cursor), no siempre en la principal
+        if (fresh) _instance.CenterOnCursorScreen();
         if (_instance.WindowState == WindowState.Minimized) _instance.WindowState = WindowState.Normal;
         _instance.Activate();
+    }
+
+    void CenterOnCursorScreen()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero || !Interop.NativeMethods.GetWindowRect(hwnd, out var r)) return;
+        var area = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position).WorkingArea;
+        var w = r.Right - r.Left;
+        var h = r.Bottom - r.Top;
+        Interop.NativeMethods.SetWindowPos(hwnd, IntPtr.Zero,
+            area.Left + Math.Max(0, (area.Width - w) / 2), area.Top + Math.Max(0, (area.Height - h) / 2), 0, 0,
+            Interop.NativeMethods.SWP_NOSIZE | Interop.NativeMethods.SWP_NOZORDER | Interop.NativeMethods.SWP_NOACTIVATE);
+    }
+
+    // atajos (los que de verdad quedaron) y gestos del mouse
+    void BuildAboutShortcuts()
+    {
+        AboutShortcuts.Children.Clear();
+        var rows = Hotkeys.All.Select(a => (Keys: Hotkeys.ActiveText(a.Id) ?? "—", What: Loc.T(a.Name))).ToList();
+        rows.AddRange(new[]
+        {
+            (Loc.T("Cursor quieto encima"), Loc.T("Abre la isla")),
+            (Loc.T("Clic derecho"), Loc.T("Menú: tema, temporizador, contraseña, Ajustes")),
+            (Loc.T("Arrastrar archivos a la isla"), Loc.T("Los guarda en la bandeja")),
+            (Loc.T("Rueda sobre el volumen"), Loc.T("Sube o baja de 2 en 2; encima de una app, solo esa")),
+            ("Win+Shift+S", Loc.T("Captura con miniatura, Guardar y Abrir")),
+            (Loc.T("Borde de arriba"), Loc.T("Saca la isla en modo oculto")),
+        });
+        foreach (var (keys, what) in rows)
+        {
+            var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var k = new TextBlock { Text = keys, FontSize = 12, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 0, 16, 0) };
+            k.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            var w = new TextBlock { Text = what, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            w.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+            Grid.SetColumn(w, 1);
+            g.Children.Add(k);
+            g.Children.Add(w);
+            AboutShortcuts.Children.Add(g);
+        }
     }
 
     static string CurlExample =>
@@ -410,6 +455,7 @@ public partial class SettingsWindow : Window
         PageConnectors.Visibility = Show(NavConnectors);
         PageUpdates.Visibility = Show(NavUpdates);
         PageAbout.Visibility = Show(NavAbout);
+        if (NavAbout.IsChecked == true) BuildAboutShortcuts();
         if (NavAbout.IsChecked == true)
             AboutUsage.Text = Loc.T("Consumo de Delos: " + UsageMonitor.Summary) +
                               (UsageMonitor.StartupSummary.Length > 0 ? "\n" + Loc.T(UsageMonitor.StartupSummary) : "");

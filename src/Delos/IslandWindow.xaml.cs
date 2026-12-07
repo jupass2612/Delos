@@ -584,6 +584,7 @@ public partial class IslandWindow : Window
                 ShowView(OsdView);
                 break;
             case IslandState.Expanded:
+                ShowTabHint();
                 SystemMonitor.RefreshTemperature();
                 RefreshStats();
                 Morph(ExpandedWidth, ExpandedHeight(), 20);
@@ -599,6 +600,8 @@ public partial class IslandWindow : Window
 
         if (next != IslandState.Expanded)
         {
+            MarkHintSeen();
+            TabHint.Visibility = Visibility.Collapsed;
             ResetTab();
             DisableKeyboard();
             // termina la visita: regresa a su pantalla
@@ -801,6 +804,19 @@ public partial class IslandWindow : Window
         target.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // iconos del clima en cuadricula de 24, con el mismo trazo que los del menu
+    static readonly Dictionary<string, Geometry> WeatherIcons = new()
+    {
+        ["sol"] = Geometry.Parse("M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"),
+        ["luna"] = Geometry.Parse("M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"),
+        ["nube"] = Geometry.Parse("M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1A4.5 4.5 0 0 0 7 18z"),
+        ["lluvia"] = Geometry.Parse("M7 14h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 5.1A4.5 4.5 0 0 0 7 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"),
+        ["nieve"] = Geometry.Parse("M7 14h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 5.1A4.5 4.5 0 0 0 7 14zM8 18v.01M12 18v.01M16 18v.01M10 21v.01M14 21v.01"),
+        ["tormenta"] = Geometry.Parse("M7 14h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 5.1A4.5 4.5 0 0 0 7 14zM13 15l-3 4h4l-3 4"),
+    };
+
+    static Geometry? WeatherIcon(string? kind) => kind != null && WeatherIcons.TryGetValue(kind, out var g) ? g : null;
+
     // la primera vez: como se abre, porque no es obvio
     void ShowWelcome()
     {
@@ -834,9 +850,7 @@ public partial class IslandWindow : Window
         var hasWeather = WeatherConnector.Temp is not null;
         var temp = hasWeather ? $"{WeatherConnector.Temp:0}°" : "";
         IdleWeather.Visibility = HeaderWeather.Visibility = hasWeather ? Visibility.Visible : Visibility.Collapsed;
-        IdleWeatherSymbol.Text = HeaderWeatherSymbol.Text = WeatherConnector.Symbol ?? "";
-        var weatherFont = WeatherConnector.SymbolIsIcon ? (FontFamily)FindResource("IconFont") : new FontFamily("Segoe UI Symbol");
-        IdleWeatherSymbol.FontFamily = HeaderWeatherSymbol.FontFamily = weatherFont;
+        IdleWeatherIcon.Data = HeaderWeatherIcon.Data = WeatherIcon(WeatherConnector.Symbol);
         IdleWeatherTemp.Text = HeaderWeatherTemp.Text = temp;
         HeaderWeather.ToolTip = WeatherConnector.Place;
 
@@ -905,6 +919,7 @@ public partial class IslandWindow : Window
         // el evento puede llegar antes de que exista el contenido
         if (HomePanel is null || ShelfPanel is null || ClipPanel is null || HistoryPanel is null) return;
         HistoryPanel.Visibility = TabHistory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ShowTabHint();
         // al verlos ya no cuentan como nuevos (un momento despues, para que alcances a ver los puntos)
         if (TabHistory.IsChecked == true) DelayMarkSeen();
         HomePanel.Visibility = TabHome.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1609,6 +1624,44 @@ public partial class IslandWindow : Window
     {
         SetState(ResolveCompactState());
         _picker.Start();
+    }
+
+    // ---------- pistas ----------
+
+    static readonly Dictionary<string, string> Hints = new()
+    {
+        ["inicio"] = "Escribe una cuenta arriba · clic en una actividad abre su app",
+        ["bandeja"] = "Arrastra archivos a la isla y luego llévalos a otra carpeta, un correo o un chat",
+        ["portapapeles"] = "Tu historial de copiado: clic pega en tu app · el alfiler lo deja fijo",
+        ["avisos"] = "Aquí quedan los avisos que ya se fueron, por si no estabas viendo",
+    };
+
+    // la que se esta enseñando; se da por vista al cambiar de pestaña o cerrar la isla
+    string? _hintShown;
+
+    string CurrentTabKey() =>
+        TabShelf.IsChecked == true ? "bandeja" : TabClip.IsChecked == true ? "portapapeles" : TabHistory.IsChecked == true ? "avisos" : "inicio";
+
+    void ShowTabHint()
+    {
+        MarkHintSeen();
+        var key = CurrentTabKey();
+        var seen = SettingsService.Current.HintsSeen?.Contains(key) == true;
+        TabHint.Visibility = seen || _state != IslandState.Expanded ? Visibility.Collapsed : Visibility.Visible;
+        if (seen || _state != IslandState.Expanded) return;
+        TabHintText.Text = Loc.T(Hints[key]);
+        _hintShown = key;
+    }
+
+    void MarkHintSeen()
+    {
+        if (_hintShown is not { } key) return;
+        _hintShown = null;
+        SettingsService.Update(s =>
+        {
+            s.HintsSeen ??= new List<string>();
+            if (!s.HintsSeen.Contains(key)) s.HintsSeen.Add(key);
+        });
     }
 
     // ---------- avisos que se fueron ----------

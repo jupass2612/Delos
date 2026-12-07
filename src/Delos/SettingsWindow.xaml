@@ -742,7 +742,8 @@
                 </StackPanel>
 
                 <!-- Acerca de -->
-                <StackPanel x:Name="PageAbout" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,40,0,0">
+                <ScrollViewer x:Name="PageAbout" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
+                <StackPanel HorizontalAlignment="Center" Margin="0,40,12,0">
                     <Border Width="64" Height="64" CornerRadius="16" HorizontalAlignment="Center"
                             Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource IslandBorder}" BorderThickness="1">
                         <Border Width="34" Height="12" CornerRadius="6" Background="{DynamicResource Accent}"/>
@@ -761,7 +762,12 @@
                             <Hyperlink Style="{StaticResource LinkText}" NavigateUri="https://github.com/jupass2612/Delos/releases" Click="Uri_Click">Versiones</Hyperlink>
                         </TextBlock>
                     </StackPanel>
+
+                    <!-- todo lo que se puede hacer con teclado y mouse -->
+                    <TextBlock Text="ATAJOS Y GESTOS" Style="{StaticResource GroupLabel}" Margin="0,28,0,8" HorizontalAlignment="Center"/>
+                    <StackPanel x:Name="AboutShortcuts" MaxWidth="520" HorizontalAlignment="Center" Margin="0,0,0,16"/>
                 </StackPanel>
+                </ScrollViewer>
 
             </Grid>
         </DockPanel>

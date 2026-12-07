@@ -43,6 +43,14 @@ jobs:
       - name: Publish
         run: dotnet publish src/Delos/Delos.csproj -c Release -r win-x64 --self-contained false -o publish -p:Version=${{ env.VERSION }}
 
+      # notas del release: la seccion de esta version en CHANGELOG.md
+      - name: Notas
+        shell: bash
+        run: |
+          awk -v v="## ${VERSION}" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "- Mejoras y correcciones" > notes.md
+          cat notes.md
+
       - name: Instalar vpk
         run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
 
@@ -52,7 +60,7 @@ jobs:
 
       # --framework instala el runtime de .NET 8 desktop si no lo tienen
       - name: Empaquetar
-        run: vpk pack -u Delos -v ${{ env.VERSION }} -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop --icon src/Delos/Assets/Delos.ico --splashImage src/Delos/Assets/splash.png
+        run: vpk pack -u Delos -v ${{ env.VERSION }} -p publish -e Delos.exe --packTitle Delos --framework net8.0-x64-desktop --icon src/Delos/Assets/Delos.ico --splashImage src/Delos/Assets/splash.png --releaseNotes notes.md
 
       - name: Subir a GitHub Releases
         run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish --releaseName "Delos ${{ env.VERSION }}" --tag v${{ env.VERSION }} --token ${{ secrets.GITHUB_TOKEN }}

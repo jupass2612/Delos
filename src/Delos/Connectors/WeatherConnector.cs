@@ -177,15 +177,14 @@ public sealed class WeatherConnector : Connector
     // codigos WMO: lluvia, nieve, tormenta
     static bool IsWet(int code) => code is >= 51 and <= 67 or >= 71 and <= 86 or >= 95;
 
-    // sol, luna y nubes con los iconos de Windows (el ☾ de Segoe UI Symbol parecia una C);
-    // lluvia, nieve y tormenta no tienen icono ahi, van con Segoe UI Symbol
+    // tipo de clima: la isla dibuja el icono (trazos, igual que el menu)
     static (string, bool) SymbolFor(int code, bool day) => code switch
     {
-        0 or 1 => (day ? "\uE706" : "\uE708", true),
-        2 or 3 or 45 or 48 => ("\uE753", true),
-        >= 71 and <= 77 or 85 or 86 => ("❄", false),
-        >= 95 => ("⚡", false),
-        _ when IsWet(code) => ("☂", false),
-        _ => ("\uE753", true),
+        0 or 1 => (day ? "sol" : "luna", true),
+        2 or 3 or 45 or 48 => ("nube", true),
+        >= 71 and <= 77 or 85 or 86 => ("nieve", true),
+        >= 95 => ("tormenta", true),
+        _ when IsWet(code) => ("lluvia", true),
+        _ => ("nube", true),
     };
 }

@@ -112,6 +112,23 @@ public static class LocText
         ("No encontré {0} (si es privado necesita token)", "Couldn't find {0} (private repos need a token)"), ("GitHub respondió {0}", "GitHub returned {0}"),
         ("Clic para tomarlo · Esc cancela", "Click to pick · Esc cancels"),
         ("Colores", "Colors"), ("Tomar otro color", "Pick another color"),
+        // acerca de: atajos y gestos
+        ("ATAJOS Y GESTOS", "SHORTCUTS & GESTURES"), ("Cursor quieto encima", "Rest the cursor on it"), ("Abre la isla", "Opens the island"),
+        ("Clic derecho", "Right-click"), ("Menú: tema, temporizador, contraseña, Ajustes", "Menu: theme, timer, password, Settings"),
+        ("Arrastrar archivos a la isla", "Drag files onto the island"), ("Los guarda en la bandeja", "Keeps them in the tray"),
+        ("Rueda sobre el volumen", "Wheel over the volume bar"), ("Sube o baja de 2 en 2; encima de una app, solo esa", "Up or down by 2; over an app, just that one"),
+        ("Captura con miniatura, Guardar y Abrir", "Screenshot with thumbnail, Save and Open"),
+        ("Borde de arriba", "Top edge"), ("Saca la isla en modo oculto", "Brings the island out in hidden mode"),
+        // pistas de las pestañas
+        ("Escribe una cuenta arriba · clic en una actividad abre su app", "Type a calculation above · click an activity to open its app"),
+        ("Arrastra archivos a la isla y luego llévalos a otra carpeta, un correo o un chat", "Drag files onto the island, then take them to another folder, an email or a chat"),
+        ("Tu historial de copiado: clic pega en tu app · el alfiler lo deja fijo", "Your copy history: click pastes into your app · the pin keeps it"),
+        ("Aquí quedan los avisos que ya se fueron, por si no estabas viendo", "Alerts that already left stay here, in case you weren't looking"),
+
+        // actualizaciones y novedades
+        ("Se instala sola al cerrar Delos o esta noche", "Installs itself when Delos closes or tonight"),
+        ("Novedades de Delos v{0}", "What's new in Delos v{0}"), ("Mejoras y correcciones", "Improvements and fixes"),
+        ("{0} y {1} más", "{0} and {1} more"), ("Ver más", "See more"),
         // contraseñas
         ("Generar contraseña", "Generate password"), ("Generar una contraseña", "Generate a password"),
         ("CONTRASEÑAS", "PASSWORDS"), ("OTROS", "OTHER"), ("Largo", "Length"), ("Símbolos", "Symbols"),

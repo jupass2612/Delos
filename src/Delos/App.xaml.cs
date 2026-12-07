@@ -58,6 +58,13 @@ public partial class App : Application
     // abre una instancia nueva y cierra esta
     public void Restart()
     {
+        // si hay version nueva, reiniciar es buen momento para instalarla
+        if (Updates?.HasPending == true)
+        {
+            ReleaseSingleInstance();
+            Updates.ApplyNow();
+            return;
+        }
         ReleaseSingleInstance();
         try
         {
@@ -140,6 +147,7 @@ public partial class App : Application
         catch { /* sin acceso a medios, no pasa nada */ }
 
         Updates.Start();
+        Updates.ShowWhatsNew();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -148,6 +156,8 @@ public partial class App : Application
         _tray?.Dispose();
         _minis?.Dispose();
         UsageMonitor.Save();
+        // si quedo una version descargada, se instala al cerrar (sin volver a abrir)
+        Updates?.ApplyOnExit();
         _connectors?.Dispose();
         ReleaseSingleInstance();
         base.OnExit(e);
