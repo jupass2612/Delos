@@ -37,7 +37,7 @@ public partial class IslandWindow : Window
     const double MaxExpandedHeight = 500;
     static readonly Size ActivitySize = new(380, 40);
     static readonly Size OsdSize = new(420, 56);
-    const double ExpandedWidth = 420;
+    const double ExpandedWidth = 440;
 
     public static readonly DependencyProperty PillRadiusProperty = DependencyProperty.Register(
         nameof(PillRadius), typeof(double), typeof(IslandWindow),
@@ -154,6 +154,7 @@ public partial class IslandWindow : Window
         TabHistory.ToolTip = CenteredTip(Loc.T("Avisos que ya se fueron"));
         StatsText.ToolTip = CenteredTip(Loc.T("Procesador, memoria y temperatura"));
         AudioBtn.ToolTip = CenteredTip(Loc.T("Salida de audio"));
+        OsdOutputBtn.ToolTip = CenteredTip(Loc.T("Salida de audio"));
 
         _media.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
         _store.Changed += Refresh;
@@ -895,7 +896,7 @@ public partial class IslandWindow : Window
     void RefreshStats()
     {
         if (_state != IslandState.Expanded) return;
-        var t = SystemMonitor.Temperature is { } c ? $" · {c:0}°C" : "";
+        var t = SystemMonitor.Temperature is { } c ? $" · {c:0}°" : "";
         StatsText.Text = Loc.T($"CPU {SystemMonitor.Cpu:0}% · RAM {SystemMonitor.Ram:0}%{t}");
     }
 
@@ -1185,6 +1186,8 @@ public partial class IslandWindow : Window
     {
         if (_store.Top?.Id != OsdConnector.ActivityId) return;
         var bright = OsdConnector.IsBrightness;
+        // la salida de audio solo tiene sentido con el volumen
+        OsdOutputBtn.Visibility = bright ? Visibility.Collapsed : Visibility.Visible;
         var level = bright ? OsdConnector.Level : (OsdConnector.Muted ? 0 : OsdConnector.Level);
 
         OsdTitle.Text = Loc.T(bright ? "Brillo" : OsdConnector.Muted ? "Volumen · silenciado" : "Volumen");
@@ -1220,6 +1223,7 @@ public partial class IslandWindow : Window
     // ---------- volumen por app ----------
 
     AudioMixer? _mixer;
+    ContextMenu? _audioMenu;
 
     double OsdHeight() => OsdApps.Visibility == Visibility.Visible
         ? OsdSize.Height + OsdApps.Children.Count * 34 + 12
@@ -1309,7 +1313,8 @@ public partial class IslandWindow : Window
             _osdHover.Stop();
             return;
         }
-        if (CursorOverPill() || OsdSlider.IsMouseCaptureWithin) OsdConnector.KeepAlive();
+        // tambien mientras eliges la salida de audio
+        if (CursorOverPill() || OsdSlider.IsMouseCaptureWithin || _audioMenu?.IsOpen == true) OsdConnector.KeepAlive();
         else _osdHover.Stop();
     }
 
@@ -1389,7 +1394,8 @@ public partial class IslandWindow : Window
 
     void AudioBtn_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = AudioBtn, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu { PlacementTarget = sender as UIElement ?? AudioBtn, Placement = PlacementMode.Bottom };
+        _audioMenu = menu;
         var outputs = AudioOutputs.List();
         if (outputs.Count == 0) menu.Items.Add(new MenuItem { Header = Loc.T("Sin salidas de audio"), IsEnabled = false });
         foreach (var o in outputs)

@@ -356,7 +356,10 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="44"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
+                    <Button x:Name="OsdOutputBtn" Grid.Column="3" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="13"
+                            Margin="6,0,0,0" Foreground="{DynamicResource TextSecondary}" Content="&#xE7F5;" Click="AudioBtn_Click"/>
                     <Button x:Name="OsdIcon" Style="{StaticResource IconButton}" Width="34" Height="34" FontSize="15"
                             Foreground="{DynamicResource IconBrush}" Click="OsdIcon_Click"/>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,12,0">
@@ -376,6 +379,11 @@
 
                     <!-- pestañas a la izquierda; clima y sistema a la derecha -->
                     <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MinWidth="8"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="TabHome" GroupName="IslandTabs" Style="{StaticResource IslandTab}" IsChecked="True" Checked="Tab_Checked">
                                 <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="13"/>
@@ -402,19 +410,15 @@
                                     </Border>
                                 </StackPanel>
                             </RadioButton>
-                            <!-- cambiar bocinas / audifonos (separado: no es pestaña) -->
-                            <Border Width="1" Height="16" Margin="4,0,8,0" VerticalAlignment="Center" Background="{DynamicResource IslandBorder}"/>
-                            <Button x:Name="AudioBtn" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="13"
-                                    Foreground="{DynamicResource TextSecondary}" Content="&#xE767;" Click="AudioBtn_Click"/>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <StackPanel x:Name="HeaderWeather" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,0" Background="Transparent">
                                 <TextBlock x:Name="HeaderWeatherSymbol" FontFamily="Segoe UI Symbol" FontSize="13" VerticalAlignment="Center"
                                            Foreground="{DynamicResource IconBrush}"/>
                                 <TextBlock x:Name="HeaderWeatherTemp" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextPrimary}"/>
                             </StackPanel>
-                            <TextBlock x:Name="StatsText" FontSize="12" VerticalAlignment="Center" Background="Transparent"
+                            <TextBlock x:Name="StatsText" FontSize="12" VerticalAlignment="Center" Background="Transparent" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </Grid>
@@ -472,6 +476,9 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- salida de audio (bocinas, audifonos) -->
+                            <Button x:Name="AudioBtn" Style="{StaticResource IconButton}" FontSize="13" Margin="0,0,4,0"
+                                    Foreground="{DynamicResource TextSecondary}" Content="&#xE7F5;" Click="AudioBtn_Click"/>
                             <Button x:Name="PrevBtn" Style="{StaticResource IconButton}" Content="&#xE892;" Click="Prev_Click"/>
                             <Button x:Name="PlayBtn" Style="{StaticResource PrimaryIconButton}" Click="PlayPause_Click">
                                 <TextBlock x:Name="PlayPauseGlyph" Text="&#xE768;" FontSize="16"/>
