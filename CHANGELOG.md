@@ -2,6 +2,10 @@
 
 Cada versión empieza con `## x.y.z`; los puntos con `- ` salen en el aviso de novedades de la isla.
 
+## 0.20.1
+
+- La nota de abajo en Ajustes → Atajos ya no repite lo que dice cada fila
+
 ## 0.20.0
 - Se actualiza sola: se instala al cerrar Delos o de madrugada si no usas la PC
 - Aviso de novedades después de cada actualización
