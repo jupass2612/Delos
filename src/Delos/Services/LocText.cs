@@ -195,7 +195,7 @@ public static class LocText
         ("Presiona la combinación · Esc cancela · Supr lo quita. Si no pasa nada, otra app ya la tiene", "Press the combination · Esc cancels · Delete removes it. If nothing happens, another app has it"),
         ("Debe llevar Ctrl, Alt o Win", "It must include Ctrl, Alt or Win"), ("Esa tecla no se puede usar", "That key can't be used"), ("Ya lo usa \"{0}\"", "Already used by \"{0}\""),
         ("Ocupado por otra app", "Taken by another app"),
-        ("{0} ya lo usa otra app (por ejemplo Cronos), por eso Delos usa otro. Puedes elegir el que quieras con Cambiar.", "{0} is used by another app (Cronos, for example), so Delos uses a different one. You can pick any you like with Change."),
+        ("Los que dicen «lo usa otra app» se cambiaron solos para no chocar. Puedes elegir otro con Cambiar.", "The ones marked «used by another app» were moved so they don't clash. You can pick another with Change."),
 
         // Ajustes: API
         ("Estado", "Status"), ("Escuchando en localhost:{0}", "Listening on localhost:{0}"), ("EJEMPLO (CMD)", "EXAMPLE (CMD)"), ("Enviar prueba", "Send test"),

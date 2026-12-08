@@ -287,8 +287,8 @@ public partial class SettingsWindow : Window
             HotkeyRows.Children.Add(row);
         }
 
-        HotkeysNote.Text = moved.Count == 0 ? "" : Loc.T(
-            $"{string.Join(", ", moved)} ya lo usa otra app (por ejemplo Cronos), por eso Delos usa otro. Puedes elegir el que quieras con Cambiar.");
+        // cada fila ya dice cual se movio; aqui solo va una linea general
+        HotkeysNote.Text = moved.Count == 0 ? "" : Loc.T("Los que dicen «lo usa otra app» se cambiaron solos para no chocar. Puedes elegir otro con Cambiar.");
     }
 
     // "Ctrl+Alt+Shift+," -> Ctrl, Alt, Shift, ","  (el "+" como tecla tambien)
