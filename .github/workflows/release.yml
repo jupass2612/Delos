@@ -41,7 +41,7 @@ jobs:
       - name: Pruebas
         run: dotnet test tests/Delos.Tests/Delos.Tests.csproj -c Release
       - name: Publish
-        run: dotnet publish src/Delos/Delos.csproj -c Release -r win-x64 --self-contained false -o publish -p:Version=${{ env.VERSION }}
+        run: dotnet publish src/Delos/Delos.csproj -c Release -r win-x64 --self-contained false -o publish -p:Version=${{ env.VERSION }} -p:PublishReadyToRun=true
 
       # notas del release: la seccion de esta version en CHANGELOG.md
       - name: Notas

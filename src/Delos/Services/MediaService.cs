@@ -199,6 +199,9 @@ public sealed class MediaService
         }
     }
 
+    // pixeles de la portada mas grande en pantalla; la isla lo ajusta con el DPI y el tamaño
+    public static int ArtPixels { get; set; } = 96;
+
     static async Task<BitmapImage?> LoadArtAsync(Windows.Storage.Streams.IRandomAccessStreamReference thumb)
     {
         try
@@ -209,10 +212,16 @@ public sealed class MediaService
             await src.CopyToAsync(ms);
             ms.Position = 0;
 
+            // se decodifica por el lado corto, que es el que llena el cuadro
+            var frame = BitmapDecoder.Create(ms, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+            var wide = frame.PixelWidth >= frame.PixelHeight;
+            ms.Position = 0;
+
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.DecodePixelWidth = 128;
+            if (wide) bmp.DecodePixelHeight = Math.Min(ArtPixels, frame.PixelHeight);
+            else bmp.DecodePixelWidth = Math.Min(ArtPixels, frame.PixelWidth);
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze(); // para poder usarla desde el hilo de UI

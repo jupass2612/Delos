@@ -95,6 +95,8 @@ public partial class IslandWindow : Window
 
     // modo oculto
     readonly DispatcherTimer _edgeTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    // al terminar de encogerse la pildora, la ventana se encoge tambien
+    readonly DispatcherTimer _fitTimer = new();
     bool _tucked;
     DateTime _lastNear;
 
@@ -189,7 +191,12 @@ public partial class IslandWindow : Window
 
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         // al pasar a una pantalla con otro DPI, WPF cambia el tamaño: se vuelve a centrar
-        DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(PositionWindow));
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => { PositionWindow(); UpdateArtPixels(); }));
+        _fitTimer.Tick += (_, _) =>
+        {
+            _fitTimer.Stop();
+            FitWindow(_morphTarget.H, shrink: true);
+        };
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(PositionWindow));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(RefreshExtras));
         SettingsService.Changed += () => Dispatcher.BeginInvoke(new Action(ApplyAutoHide));
@@ -567,6 +574,7 @@ public partial class IslandWindow : Window
     {
         if (next == _state && !force) return;
         _state = next;
+        MemoryTrim.Touch();
 
         switch (next)
         {
@@ -637,6 +645,12 @@ public partial class IslandWindow : Window
         if (_morphTarget == (width, height, radius)) return;
         _morphTarget = (width, height, radius);
         var duration = Settings.Anim(Settings.MorphMs);
+
+        // crecer de una vez; encoger cuando acabe la animacion
+        FitWindow(height, shrink: false);
+        _fitTimer.Stop();
+        _fitTimer.Interval = duration + TimeSpan.FromMilliseconds(80);
+        _fitTimer.Start();
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         ease.Freeze();
 
@@ -1152,9 +1166,29 @@ public partial class IslandWindow : Window
         _scale = s;
         Root.LayoutTransform = s == 1 ? Transform.Identity : new ScaleTransform(s, s);
         Width = 520 * s;
-        Height = 520 * s;
+        _winH = 0;
+        FitWindow(Math.Max(_morphTarget.H, Pill.Height), shrink: true);
         PositionWindow();
+        UpdateArtPixels();
     }
+
+    // la ventana solo mide de alto lo que ocupa la pildora: lo transparente tambien se dibuja
+    double _winH;
+
+    void FitWindow(double pillHeight, bool shrink)
+    {
+        if (double.IsNaN(pillHeight) || pillHeight <= 0) pillHeight = 34;
+        // margen de arriba + el latido (7 %) + la sombra; la burbuja mide 40
+        var h = Math.Ceiling(6 + Math.Max(pillHeight, 40) * 1.08 + 30);
+        if (!shrink) h = Math.Max(h, _winH);
+        if (Math.Abs(h - _winH) < 1) return;
+        _winH = h;
+        Height = h * _scale;
+    }
+
+    // portada mas grande: 56 de la tarjeta de musica
+    void UpdateArtPixels() =>
+        MediaService.ArtPixels = (int)Math.Ceiling(56 * _scale * VisualTreeHelper.GetDpi(this).DpiScaleX);
 
     // ---------- barra de la cancion ----------
 

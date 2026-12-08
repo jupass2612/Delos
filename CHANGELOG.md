@@ -2,6 +2,15 @@
 
 Cada versión empieza con `## x.y.z`; los puntos con `- ` salen en el aviso de novedades de la isla.
 
+## 0.21.0
+
+- La ventana de la isla mide solo lo que ocupa la isla: menos trabajo para dibujar, sobre todo con música
+- Las imágenes del portapapeles se guardan comprimidas y solo se abren al pegar
+- Portadas y capturas se cargan al tamaño en que se ven
+- Las carpetas de descarga de los navegadores solo se vuelven a leer si cambiaron
+- Delos viene precompilado: la isla aparece antes
+- Tras 5 minutos sin movimiento, Delos le regresa a Windows la memoria que no usa
+
 ## 0.20.1
 
 - La nota de abajo en Ajustes → Atajos ya no repite lo que dice cada fila

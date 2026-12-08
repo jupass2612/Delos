@@ -111,6 +111,7 @@ public partial class App : Application
         ShelfService.Load();
         SystemMonitor.Start();
         UsageMonitor.Start();
+        MemoryTrim.Start();
 
         var store = new ActivityStore(Dispatcher);
         var media = new MediaService();

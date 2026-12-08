@@ -73,7 +73,15 @@ public sealed class ClipboardHistoryConnector : Connector
             else if (data.GetDataPresent(DataFormats.UnicodeText) && data.GetData(DataFormats.UnicodeText) is string text && !string.IsNullOrWhiteSpace(text))
                 Add(ClipItem.FromText(text));
             else if (data.GetDataPresent(DataFormats.Bitmap) && Clipboard.GetImage() is { } img)
-                Add(ClipItem.FromImage(img));
+            {
+                // comprimir una captura grande tarda; se hace aparte y luego entra a la lista
+                img.Freeze();
+                var ui = TaskScheduler.FromCurrentSynchronizationContext();
+                Task.Run(() => ClipItem.FromImage(img)).ContinueWith(t =>
+                {
+                    if (t.Status == TaskStatus.RanToCompletion && Running) Add(t.Result);
+                }, ui);
+            }
         }
         catch { }
     }
@@ -114,7 +122,7 @@ public sealed class ClipboardHistoryConnector : Connector
         }
         var loose = Items.Where(i => !i.Pinned).ToList();
         foreach (var old in loose.Skip(MaxItems)) Items.Remove(old);
-        foreach (var old in loose.Where(i => i.Image != null).Skip(MaxImages)) Items.Remove(old);
+        foreach (var old in loose.Where(i => i.IsImage).Skip(MaxImages)) Items.Remove(old);
     }
 
     // vuelve a poner el elemento en el portapapeles; paste = ademas lo pega en la app activa
@@ -133,7 +141,7 @@ public sealed class ClipboardHistoryConnector : Connector
                         list.AddRange(item.Files);
                         Clipboard.SetFileDropList(list);
                     }
-                    else if (item.Image != null) Clipboard.SetImage(item.Image);
+                    else if (item.LoadImage() is { } img) Clipboard.SetImage(img);
                     else Clipboard.SetText(item.Text ?? "");
                     break;
                 }
@@ -182,7 +190,7 @@ public sealed class ClipboardHistoryConnector : Connector
     {
         try
         {
-            var list = Items.Where(i => i.Pinned && i.Image == null).Select(i => new PinnedDto(i.Text, i.Files)).ToList();
+            var list = Items.Where(i => i.Pinned && !i.IsImage).Select(i => new PinnedDto(i.Text, i.Files)).ToList();
             Directory.CreateDirectory(AppPaths.DataDir);
             if (list.Count == 0)
             {
@@ -246,11 +254,14 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
         }
     }
     // las imagenes no se guardan en disco, no se pueden fijar
-    public bool CanPin => Image == null;
+    public bool CanPin => !IsImage;
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
     public string? Text { get; private init; }
-    public BitmapSource? Image { get; private init; }
+    // las imagenes se guardan como PNG y solo se abren al pegar
+    byte[]? _png;
+    byte[]? _sig;
+    public bool IsImage => _png != null;
     public string[]? Files { get; private init; }
     public ImageSource? Thumb { get; private init; }
     public DateTime Time { get; } = DateTime.Now;
@@ -290,14 +301,26 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
 
     public static ClipItem FromImage(BitmapSource img)
     {
-        img.Freeze();
-        // miniatura chica para no dibujar la imagen completa en la lista
-        var scale = Math.Min(1, 96.0 / Math.Max(img.PixelWidth, img.PixelHeight));
-        var thumb = new TransformedBitmap(img, new ScaleTransform(scale, scale));
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(img));
+        using var ms = new MemoryStream();
+        enc.Save(ms);
+        var png = ms.ToArray();
+
+        // miniatura chica, decodificada ya a su tamaño
+        var thumb = new BitmapImage();
+        thumb.BeginInit();
+        thumb.StreamSource = new MemoryStream(png);
+        thumb.CacheOption = BitmapCacheOption.OnLoad;
+        if (img.PixelWidth >= img.PixelHeight) thumb.DecodePixelWidth = Math.Min(96, img.PixelWidth);
+        else thumb.DecodePixelHeight = Math.Min(96, img.PixelHeight);
+        thumb.EndInit();
         thumb.Freeze();
+
         return new ClipItem
         {
-            Image = img,
+            _png = png,
+            _sig = Pixels(img),
             Thumb = thumb,
             Preview = Loc.T("Imagen"),
             Detail = $"{img.PixelWidth}×{img.PixelHeight} · {DateTime.Now:HH:mm}",
@@ -318,8 +341,23 @@ public sealed class ClipItem : System.ComponentModel.INotifyPropertyChanged
         if (Text != null) return Text == other.Text;
         if (Files != null) return other.Files != null && Files.SequenceEqual(other.Files);
         // imagenes: mismo tamaño y mismos primeros pixeles
-        return Image != null && other.Image != null && Image.PixelWidth == other.Image.PixelWidth
-            && Image.PixelHeight == other.Image.PixelHeight && Pixels(Image).SequenceEqual(Pixels(other.Image));
+        return _sig != null && other._sig != null && Detail.Split(' ')[0] == other.Detail.Split(' ')[0] && _sig.SequenceEqual(other._sig);
+    }
+
+    public BitmapSource? LoadImage()
+    {
+        if (_png == null) return null;
+        try
+        {
+            var b = new BitmapImage();
+            b.BeginInit();
+            b.StreamSource = new MemoryStream(_png);
+            b.CacheOption = BitmapCacheOption.OnLoad;
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+        catch { return null; }
     }
 
     static byte[] Pixels(BitmapSource b)

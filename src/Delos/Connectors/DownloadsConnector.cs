@@ -91,7 +91,7 @@ public sealed class DownloadsConnector : Connector
         {
             var prefs = new List<string> { Path.Combine(root, "Preferences") };
             try { prefs.AddRange(Directory.GetDirectories(root).Select(d => Path.Combine(d, "Preferences"))); } catch { }
-            foreach (var file in prefs.Where(File.Exists)) AddChromium(file, set);
+            foreach (var file in prefs.Where(File.Exists)) foreach (var d in Cached(file, ReadChromium)) AddDir(d, set);
         }
 
         // Firefox: browser.download.dir en prefs.js
@@ -99,20 +99,40 @@ public sealed class DownloadsConnector : Connector
         if (Directory.Exists(ff))
         {
             foreach (var file in Directory.GetDirectories(ff).Select(d => Path.Combine(d, "prefs.js")).Where(File.Exists))
-            {
-                try
-                {
-                    var m = Regex.Match(File.ReadAllText(file), "user_pref\\(\"browser\\.download\\.dir\",\\s*\"(.+?)\"\\);");
-                    if (m.Success) AddDir(Regex.Unescape(m.Groups[1].Value), set);
-                }
-                catch { }
-            }
+                foreach (var d in Cached(file, ReadFirefox)) AddDir(d, set);
         }
         return set;
     }
 
-    static void AddChromium(string file, HashSet<string> set)
+    // lo que ya se leyo de cada archivo; solo se vuelve a leer si cambio
+    static readonly Dictionary<string, (DateTime Time, List<string> Dirs)> _prefs = new(StringComparer.OrdinalIgnoreCase);
+
+    static List<string> Cached(string file, Func<string, List<string>> read)
     {
+        DateTime time;
+        try { time = File.GetLastWriteTimeUtc(file); } catch { return new(); }
+        if (_prefs.TryGetValue(file, out var c) && c.Time == time) return c.Dirs;
+        var dirs = read(file);
+        _prefs[file] = (time, dirs);
+        return dirs;
+    }
+
+    static List<string> ReadFirefox(string file)
+    {
+        var list = new List<string>();
+        try
+        {
+            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var m = Regex.Match(new StreamReader(fs).ReadToEnd(), "user_pref\\(\"browser\\.download\\.dir\",\\s*\"(.+?)\"\\);");
+            if (m.Success) list.Add(Regex.Unescape(m.Groups[1].Value));
+        }
+        catch { }
+        return list;
+    }
+
+    static List<string> ReadChromium(string file)
+    {
+        var list = new List<string>();
         try
         {
             // el navegador lo tiene abierto; se lee compartido
@@ -121,10 +141,11 @@ public sealed class DownloadsConnector : Connector
             foreach (var (section, key) in new[] { ("download", "default_directory"), ("savefile", "default_directory") })
             {
                 if (doc.RootElement.TryGetProperty(section, out var sec) && sec.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String)
-                    AddDir(v.GetString(), set);
+                    list.Add(v.GetString()!);
             }
         }
         catch { }
+        return list;
     }
 
     static void AddDir(string? dir, HashSet<string> set)

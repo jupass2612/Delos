@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Delos.Models;
 using Delos.Services;
@@ -62,6 +63,15 @@ public sealed class ScreenshotConnector : Connector
         catch { return false; }
     }
 
+    // la isla la enseña chiquita; no hace falta guardar la captura completa ahi
+    static BitmapSource Thumb(BitmapSource image)
+    {
+        var scale = Math.Min(1, 96.0 / Math.Min(image.PixelWidth, image.PixelHeight));
+        var small = new WriteableBitmap(new TransformedBitmap(image, new ScaleTransform(scale, scale)));
+        small.Freeze();
+        return small;
+    }
+
     void ShowCapture()
     {
         BitmapSource? image = null;
@@ -83,7 +93,7 @@ public sealed class ScreenshotConnector : Connector
             Kind = ActivityKinds.Info,
             Actions = new() { new() { Id = "save", Label = "Guardar" }, new() { Id = "open", Label = "Abrir" } },
             Ttl = 10,
-            Art = image,
+            Art = Thumb(image),
         }, action =>
         {
             if (action == "save")
